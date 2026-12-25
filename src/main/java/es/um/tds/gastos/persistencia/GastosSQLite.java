@@ -1,139 +1,128 @@
 package es.um.tds.gastos.persistencia;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+
 import es.um.tds.gastos.modelo.Categoria;
 import es.um.tds.gastos.modelo.Gasto;
 
-import java.util.Optional;
-import java.sql.ResultSet;
-
+// JDBC, diap. 18 y 21. El controlador conoce RepositorioGastos.
 public final class GastosSQLite implements RepositorioGastos {
-    private final BaseDatos base;
 
-    public GastosSQLite(BaseDatos base) {
-        this.base = base;
+    private final BaseDatos baseDatos;
+
+    public GastosSQLite(BaseDatos baseDatos) {
+        this.baseDatos = baseDatos;
     }
 
+    // JDBC, diap. 10 y 23. Como getLibros() de la biblioteca de clase,
+    // con un JOIN reconstruimos dos objetos a partir de cada fila.
     @Override
     public List<Gasto> listar() {
-        return base.conConexion(con -> {
-            String sql = """
-                SELECT g.id, g.importe, g.fecha,
-                       c.id AS categoria_id, c.nombre
-                FROM gastos g
-                JOIN categorias c ON c.id = g.categoria_id
-                ORDER BY g.rowid
-                """;
+        // Al evaluar una alerta tenemos que ver el gasto recién insertado,
+        // aunque GestionGastos aún no haya terminado la transacción.
+        String consulta = """
+            SELECT g.id, g.importe, g.fecha, c.id AS categoria_id, c.nombre
+            FROM gastos g JOIN categorias c ON g.categoria_id = c.id
+            ORDER BY g.rowid
+            """;
 
-            var gastos = new ArrayList<Gasto>();
-            try (var orden = con.createStatement();
-                 var filas = orden.executeQuery(sql)) {
-
-                while (filas.next()) {
-                    gastos.add(reconstruirGasto(filas));
-                }
+        List<Gasto> gastos = new ArrayList<>();
+        Connection conexion = baseDatos.abrirConexion();
+        try (Statement sentencia = conexion.createStatement();
+             ResultSet filas = sentencia.executeQuery(consulta)) {
+            while (filas.next()) {
+                Categoria categoria = new Categoria(
+                    UUID.fromString(filas.getString("categoria_id")),
+                    filas.getString("nombre")
+                );
+                Gasto gasto = new Gasto(
+                    UUID.fromString(filas.getString("id")),
+                    new BigDecimal(filas.getString("importe")),
+                    LocalDate.parse(filas.getString("fecha")),
+                    categoria
+                );
+                gastos.add(gasto);
             }
             return List.copyOf(gastos);
-        });
-    }
-
-	
-	public void agregar(Gasto gasto) {
-	    base.conConexion(con -> {
-	        escribir(con,
-	            """
-	            INSERT INTO gastos (importe, fecha, categoria_id, id)
-	            VALUES (?, ?, ?, ?)
-	            """,
-	            gasto
-	        );
-	        return null;
-	    });
-	}
-	
-	public void modificar(Gasto gasto) {
-	    base.conConexion(con -> {
-	        escribir(con,
-	            """
-	            UPDATE gastos
-	            SET importe=?, fecha=?, categoria_id=?
-	            WHERE id=?
-	            """,
-	            gasto
-	        );
-	        return null;
-	    });
-	}
-
-    private static void escribir(java.sql.Connection con, String sql, Gasto gasto) throws SQLException {
-        try (var orden = con.prepareStatement(sql)) {
-            orden.setString(1, gasto.getImporte().toPlainString());
-            orden.setString(2, gasto.getFecha().toString());
-            orden.setString(3, gasto.getCategoria().getId().toString());
-            orden.setString(4, gasto.getId().toString());
-            comprobar(orden.executeUpdate());
+        } catch (SQLException e) {
+            throw new ErrorPersistenciaException("Error al consultar los gastos.", e);
+        } finally {
+            baseDatos.cerrarConexion(conexion);
         }
     }
 
-	@Override
-	public void eliminar(Gasto gasto) {
-	    base.conConexion(con -> {
-	        try (var orden = con.prepareStatement(
-	                "DELETE FROM gastos WHERE id=?")) {
-	            orden.setString(1, gasto.getId().toString());
-	            comprobar(orden.executeUpdate());
-	        }
-	        return null;
-	    });
-	}
-
-    private static void comprobar(int filas) {
-        if (filas == 0) {
-            throw new IllegalArgumentException("El gasto no está registrado.");
-        }
-    }
-    
+    // JDBC, diap. 24. Aplicamos filter y findFirst a la lista recién cargada.
+    // La interfaz ya pide un Optional, que queda vacío si no hay coincidencia.
     @Override
     public Optional<Gasto> buscarPorId(UUID id) {
-        return base.conConexion(con -> {
-            String sql = """
-                SELECT g.id, g.importe, g.fecha,
-                       c.id AS categoria_id, c.nombre
-                FROM gastos g
-                JOIN categorias c ON c.id = g.categoria_id
-                WHERE g.id = ?
-                """;
-
-            try (var orden = con.prepareStatement(sql)) {
-                orden.setString(1, id.toString());
-                try (var filas = orden.executeQuery()) {
-
-                    if (!filas.next()) {
-                        return Optional.empty();
-                    }
-                    return Optional.of(reconstruirGasto(filas));
-                }
-            }
-        });
+        return listar().stream()
+            .filter(gasto -> gasto.getId().equals(id))
+            .findFirst();
     }
-	
-	private Gasto reconstruirGasto(ResultSet filas) throws SQLException {
-	    Categoria categoria = new Categoria(
-	        UUID.fromString(filas.getString("categoria_id")),
-	        filas.getString("nombre")
-	    );
 
-	    return new Gasto(
-	        UUID.fromString(filas.getString("id")),
-	        new BigDecimal(filas.getString("importe")),
-	        LocalDate.parse(filas.getString("fecha")),
-	        categoria
-	    );
-	}
+    // JDBC, diap. 8. El primer ? es el importe y el último es el id.
+    @Override
+    public void agregar(Gasto gasto) {
+        String sql = """
+            INSERT INTO gastos (importe, fecha, categoria_id, id)
+            VALUES (?, ?, ?, ?)
+            """;
+        escribir(sql, gasto);
+    }
 
+    // Como updateProducto() del TPV. El id del WHERE identifica la fila.
+    @Override
+    public void modificar(Gasto gasto) {
+        String sql = """
+            UPDATE gastos SET importe = ?, fecha = ?, categoria_id = ?
+            WHERE id = ?
+            """;
+        escribir(sql, gasto);
+    }
+
+    // JDBC, diap. 8. INSERT y UPDATE tienen los mismos cuatro parámetros.
+    // El modelo ya crea el UUID al construir el gasto.
+    private void escribir(String sql, Gasto gasto) {
+        Connection conexion = baseDatos.abrirConexion();
+        try (PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+            sentencia.setString(1, gasto.getImporte().toPlainString());
+            sentencia.setString(2, gasto.getFecha().toString());
+            sentencia.setString(3, gasto.getCategoria().getId().toString());
+            sentencia.setString(4, gasto.getId().toString());
+            if (sentencia.executeUpdate() == 0) {
+                throw new IllegalArgumentException("El gasto no está registrado.");
+            }
+        } catch (SQLException e) {
+            throw new ErrorPersistenciaException("Error al guardar el gasto.", e);
+        } finally {
+            baseDatos.cerrarConexion(conexion);
+        }
+    }
+
+    // TPV de clase, removeProducto(). Solo borramos el gasto del id indicado.
+    @Override
+    public void eliminar(Gasto gasto) {
+        String sql = "DELETE FROM gastos WHERE id = ?";
+        Connection conexion = baseDatos.abrirConexion();
+        try (PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+            sentencia.setString(1, gasto.getId().toString());
+            if (sentencia.executeUpdate() == 0) {
+                throw new IllegalArgumentException("El gasto no está registrado.");
+            }
+        } catch (SQLException e) {
+            throw new ErrorPersistenciaException("Error al eliminar el gasto.", e);
+        } finally {
+            baseDatos.cerrarConexion(conexion);
+        }
+    }
 }
