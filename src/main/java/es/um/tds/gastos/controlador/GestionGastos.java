@@ -2,6 +2,7 @@ package es.um.tds.gastos.controlador;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import es.um.tds.gastos.modelo.Alerta;
@@ -29,6 +30,10 @@ public class GestionGastos {
     private final RepositorioCategorias categorias;
     private final EvaluadorAlertas evaluador = new EvaluadorAlertas();
     private final GestorTransacciones transacciones;
+
+    // BLOQUE 2. Observer, tema 08, diap. 53. Como Moon en el ejemplo,
+    // guardamos los objetos que quieren recibir los avisos.
+    private final List<ObservadorAlertas> observadores = new ArrayList<>();
 	
 	public GestionGastos(RepositorioGastos gastos, RepositorioCategorias categorias, 
 			RepositorioAlertas alertas, GestorTransacciones transacciones) {
@@ -38,6 +43,28 @@ public class GestionGastos {
 	    this.transacciones = Objects.requireNonNull(transacciones);
 	}
 	
+
+    // BLOQUE 2. Equivale a addLandingObserver de la diap. 53.
+    // Registramos cada observador una sola vez.
+    public void addObservadorAlertas(ObservadorAlertas observador) {
+        if (!observadores.contains(observador)) {
+            observadores.add(observador);
+        }
+    }
+
+    // BLOQUE 2. El for de Moon.land() avisa a los observadores.
+    // Aquí solo se envían los avisos nuevos, nunca el historial completo.
+    private void notificarObservadores(List<Notificacion> nuevas) {
+        if (nuevas.isEmpty()) {
+            return;
+        }
+
+        // Todos reciben la misma lista y ninguno puede modificarla.
+        List<Notificacion> avisos = List.copyOf(nuevas);
+        for (ObservadorAlertas observador : observadores) {
+            observador.avisar(avisos);
+        }
+    }
 
 	public void crearAlerta(
 	        BigDecimal limite,
@@ -72,12 +99,18 @@ public class GestionGastos {
 
 	public void importarGastos(List<Gasto> importados) {
 	    List<Gasto> lote = List.copyOf(importados);
+
+	    // BLOQUE 2. Una sola lista para todos los gastos de la importación.
+	    List<Notificacion> nuevas = new ArrayList<>();
 	    transacciones.ejecutar(() -> {
 	        for (Gasto gasto : lote) {
 	            gastos.agregar(gasto);
-	            evaluarAlertas(gasto, null);
+	            evaluarAlertas(gasto, null, nuevas);
 	        }
 	    });
+
+	    // Si falla una fila, ejecutar() lanza una excepción y no llegamos aquí.
+	    notificarObservadores(nuevas);
 	}
 
     public List<Gasto> getGastos() {
@@ -112,10 +145,18 @@ public class GestionGastos {
 	
 	    comprobarCategoria(categoria);
 	    Gasto gasto = new Gasto(importe, fecha, categoria);
+
+	    // BLOQUE 2. Empezamos sin avisos para este gasto.
+	    List<Notificacion> nuevas = new ArrayList<>();
 	    transacciones.ejecutar(() -> {
 	        gastos.agregar(gasto);
-	        evaluarAlertas(gasto, null);
+	        // Es un alta. No hay un gasto anterior que descontar.
+	        evaluarAlertas(gasto, null, nuevas);
 	    });
+
+	    // JDBC, diap. 9 y 25. En este proyecto ejecutar() hace el commit.
+	    // Avisamos después para que la ventana solo muestre datos guardados.
+	    notificarObservadores(nuevas);
 	
 	    return gasto;
 	}
@@ -130,6 +171,8 @@ public class GestionGastos {
 	        gasto.getId(), importe, fecha, categoria
 	    );
 	
+	    // BLOQUE 2. Al editar también podemos superar un límite.
+	    List<Notificacion> nuevas = new ArrayList<>();
 	    transacciones.ejecutar(() -> {
 	    	Gasto anterior = gastos.buscarPorId(gasto.getId())
 	    		    .orElseThrow(() -> new IllegalArgumentException(
@@ -137,8 +180,12 @@ public class GestionGastos {
 	    		    ));
 	
 	        gastos.modificar(actualizado);
-	        evaluarAlertas(actualizado, anterior);
+	        // El evaluador compara el total anterior con el actualizado.
+	        evaluarAlertas(actualizado, anterior, nuevas);
 	    });
+
+	    // Igual que en el alta, esperamos a que termine el guardado.
+	    notificarObservadores(nuevas);
 	}
 
 
@@ -193,7 +240,10 @@ public class GestionGastos {
             .toList();
     }
     
-    private void evaluarAlertas(Gasto actual, Gasto anterior) {
+    // BLOQUE 2. Conservamos el evaluador y las estrategias semanal y mensual.
+    // La lista nos permite recordar qué avisos se han generado esta vez.
+    private void evaluarAlertas(Gasto actual, Gasto anterior,
+                                List<Notificacion> nuevas) {
 
         List<Gasto> registrados = gastos.listar();
 
@@ -201,9 +251,13 @@ public class GestionGastos {
 
             evaluador.evaluar(
                 alerta, actual, anterior, registrados
-            ).ifPresent(notificacion ->
-                alertas.guardarNotificacion(alerta, notificacion)
-            );
+            ).ifPresent(notificacion -> {
+                // Como antes, guardamos el aviso en el historial.
+                alertas.guardarNotificacion(alerta, notificacion);
+
+                // BLOQUE 2. También lo apuntamos para avisar al terminar.
+                nuevas.add(notificacion);
+            });
         }
     }
     
