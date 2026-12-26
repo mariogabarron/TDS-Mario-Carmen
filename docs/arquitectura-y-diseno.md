@@ -13,7 +13,7 @@
 
 ## Consultas y gráficos
 
-Los meses seleccionados se combinan entre sí y las categorías seleccionadas también. Para entrar en el resultado, el gasto debe cumplir simultáneamente el criterio de mes, el de categoría y el intervalo de fechas. Los extremos indicados son inclusivos. La tabla y las gráficas representan los gastos de la consulta. El importe acumulado por categoría se calcula con `BigDecimal`.
+Los meses seleccionados se combinan entre sí y las categorías seleccionadas también. Para entrar en el resultado, el gasto debe cumplir simultáneamente el criterio de mes, el de categoría y el intervalo de fechas. Los extremos indicados son inclusivos. La tabla, el calendario y las gráficas representan los gastos de la consulta. El importe acumulado por categoría se calcula con `BigDecimal`.
 
 ## Alertas y transacciones
 

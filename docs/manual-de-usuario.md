@@ -8,6 +8,12 @@ En la parte inferior de la ventana, escribe el importe en euros, elige una fecha
 
 Selecciona meses o categorías, o indica las fechas **Desde** y **Hasta**, y pulsa **Aplicar filtros**. La cabecera indica el total y el número de gastos de la consulta. Las pestañas **Barras** y **Circular** muestran los importes agrupados por categoría. **Limpiar filtros** recupera la consulta completa.
 
+## Calendario
+
+Abre **Calendario** para ver el total de cada día. Pulsa una fecha para consultar sus gastos por categoría e importe. Usa **Anterior**, **Siguiente** y **Hoy** para navegar. Los filtros se mantienen al cambiar de mes. La cabecera general suma toda la consulta y **Total del mes** solo suma el mes visible. Si la fecha seleccionada queda sin gastos al actualizar la consulta, se muestra el último día con resultados, si lo hay.
+
+![Detalle de los dos gastos del 20 de agosto](imagenes/calendario.png)
+
 ## Configurar una alerta
 
 Pulsa **Configurar alertas**, introduce el límite y selecciona la periodicidad semanal o mensual. Mantén marcada **Todas las categorías** para controlar el gasto general. Para controlar una sola, desmarca la casilla y elige la categoría. Pulsa **Crear alerta**. La nueva alerta aparece en **Alertas configuradas**.

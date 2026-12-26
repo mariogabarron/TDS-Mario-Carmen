@@ -63,6 +63,8 @@ public class GastosViewController {
 
     @FXML private TabPane pestanas;
     @FXML private Tab pestanaTabla;
+    @FXML private Tab pestanaCalendario;
+    private final CalendarioGastos calendario = new CalendarioGastos();
 
     @FXML private BarChart<Number, String> graficoBarras;
     @FXML private PieChart graficoCircular;
@@ -77,6 +79,7 @@ public class GastosViewController {
 
     @FXML
     private void initialize() {
+        pestanaCalendario.setContent(calendario);
 
         gestion = Configuracion.getInstancia().getGestionGastos();
 
@@ -365,6 +368,7 @@ public class GastosViewController {
         BigDecimal total = gestion.calcularTotal(gastos);
 
         tabla.getItems().setAll(gastos);
+        calendario.actualizar(gastos);
         tabla.refresh();
 
         etiquetaTotal.setText(

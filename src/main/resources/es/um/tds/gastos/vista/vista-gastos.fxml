@@ -89,6 +89,7 @@
                         </StackPane>
                     </content>
                 </Tab>
+                <Tab fx:id="pestanaCalendario" text="Calendario"/>
                 <Tab text="Circular">
                     <content>
                         <StackPane>

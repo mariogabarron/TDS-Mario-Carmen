@@ -80,6 +80,13 @@ Como usuario de la aplicación, quiero ver un gráfico de los gastos por categor
 - Dados dos gastos de alimentación de 25 € y 15 € y un gasto de transporte de 10 €, cuando consulto el gráfico de barras o circular, entonces los valores representados corresponden a 40 € en alimentación y 10 € en transporte.
 - Dados esos mismos gastos, cuando filtro por «Transporte», entonces el gráfico representa únicamente los 10 € de transporte.
 
+### HU-08b — Consultar los gastos en un calendario
+
+Como usuario, quiero localizar los días de mayor gasto y consultar sus movimientos.
+
+- Si registro 10 € y 15 € el mismo día, su celda muestra 25 € y al seleccionarla aparecen ambos gastos.
+- Al aplicar filtros, los totales diarios y mensuales solo incluyen los gastos que cumplen la consulta.
+
 ## Alertas y notificaciones
 
 ### HU-09 — Configurar un límite de gasto

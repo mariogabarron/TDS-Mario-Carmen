@@ -96,7 +96,7 @@ mvn clean test
 
 ### Mejoras opcionales
 
-- [ ] Implementar una vista de calendario.
+- [x] Implementar una vista de calendario.
 - [x] Mejorar el diseño visual y la usabilidad de JavaFX.
 - [ ] Sincronizar las categorías de los filtros ante modificaciones y eliminaciones.
 - [ ] Diferenciar los errores de persistencia de los errores de actualización de la vista.

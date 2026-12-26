@@ -33,3 +33,13 @@
 #columnaImporte.table-cell { -fx-alignment: CENTER-RIGHT; }
 .tab-pane > .tab-header-area > .tab-header-background { -fx-background-color: transparent; }
 .tab:selected { -fx-background-color: white; -fx-font-weight: bold; }
+
+.button.dia {
+    -fx-background-color: #f3f6fa;
+    -fx-text-fill: #19334a;
+    -fx-padding: 2;
+    -fx-font-size: 12px;
+}
+.button.dia.con-gastos { -fx-background-color: #dbefea; -fx-text-fill: #105e56; }
+.button.dia.elegido { -fx-background-color: #12675f; -fx-text-fill: white; }
+.button.dia:hover, .button.dia:focused { -fx-border-color: #12675f; -fx-border-radius: 4; }
