@@ -56,7 +56,7 @@ Log4j escribe en `~/gestion-gastos.log`.
 
 ### Probar la importación
 
-1. Con una base vacía, abre **Importar gastos…** y selecciona [tds-ejemplo-datos-gastos.csv](src/test/resources/tds-ejemplo-datos-gastos.csv). Puedes cancelar la vista previa sin guardar nada.
+1. Con una base vacía, abre **Importar gastos…** y selecciona [tds-ejemplo-datos-gastos.csv](src/test/resources/tds-ejemplo-datos-gastos.csv). 
 2. Confirma los 29 movimientos por 410,76 €. La tabla personal recoge 11 gastos por 119,68 €. En **Cuentas compartidas** quedan 18 pagos por 291,08 € entre las dos cuentas.
 3. Vuelve a seleccionar el fichero. La aplicación indica que ha omitido las 29 filas y mantiene los totales y el historial de alertas. Si el extracto incluye movimientos nuevos, solo esos entran en la vista previa.
 
