@@ -101,6 +101,8 @@ Como usuario de la aplicación, quiero que se genere una notificación al supera
 - Dada una alerta mensual de 100 € para «Videojuegos» y un acumulado de 95 € en esa categoría, cuando registro 5 € en «Videojuegos», entonces no se genera una notificación por esa alerta, porque el total queda exactamente en 100 €. Si después registro 1 € más en esa categoría y en el mismo mes, entonces se genera una notificación.
 - Dada esa misma alerta mensual, un gasto de otra categoría o de otro mes queda fuera del cálculo del total de «Videojuegos» del mes que se está comprobando.
 
+- Cuando se confirma una operación que supera el límite, JavaFX muestra los avisos nuevos sin tener que abrir el historial.
+
 ### HU-11 — Consultar el historial de notificaciones
 
 Como usuario de la aplicación, quiero consultar notificaciones pasadas para revisar cuándo superé los límites configurados.
@@ -108,6 +110,30 @@ Como usuario de la aplicación, quiero consultar notificaciones pasadas para rev
 **Criterio de aceptación**
 
 - Dada una notificación generada anteriormente, cuando consulto el historial, incluso después de reiniciar la aplicación, entonces puedo volver a leerla.
+
+## Cuentas compartidas e importación
+
+### HU-12 — Crear una cuenta compartida
+
+Como usuario, quiero definir el grupo y el reparto para acordar cuánto corresponde a cada integrante.
+
+- Con tres personas y reparto equitativo, un gasto de 39 € asigna 13 € a cada una.
+- Con porcentajes del 60 % y el 40 %, un gasto de 50 € asigna 30 € y 20 €. Si los porcentajes no suman 100 %, se rechaza la cuenta.
+
+### HU-13 — Registrar pagos y consultar saldos
+
+Como integrante, quiero saber cuánto debo aportar o recibir tras cada pago.
+
+- Si adelanto 30 € y mi cuota es 13 €, mi saldo es +17 €. La suma de los saldos es cero.
+- Al abrir de nuevo la aplicación, la cuenta conserva los pagos y permite consultar los saldos.
+
+### HU-14 — Importar movimientos
+
+Como usuario, quiero revisar un fichero antes de incorporar sus movimientos personales y compartidos.
+
+- Al seleccionar el CSV de ejemplo, veo 29 movimientos por 410,76 €. Si cancelo, no se guarda ninguno.
+- Al confirmar en una base vacía, aparecen 11 gastos personales y 18 pagos repartidos entre dos cuentas.
+- Si una fila es inválida o falla la escritura del lote, no se guarda una parte del fichero ni se emiten avisos del lote.
 
 ## Referencia para el diagrama de interacción
 

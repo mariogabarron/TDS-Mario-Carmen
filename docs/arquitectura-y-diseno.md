@@ -19,10 +19,16 @@ Los meses seleccionados se combinan entre sí y las categorías seleccionadas ta
 
 Al registrar un gasto, `GestionGastos` guarda el apunte y entrega a `EvaluadorAlertas` los gastos registrados y cada alerta configurada. El evaluador devuelve una notificación cuando el total pasa de estar dentro del límite a superarlo. Al editar, el controlador recupera el gasto anterior para que el evaluador tenga en cuenta los cambios de importe, fecha o categoría.
 
-`GestorTransacciones` agrupa la escritura del gasto y la de sus avisos. En SQLite, los repositorios utilizan la misma conexión durante la operación. Si falla una escritura, se revierte la transacción. En `importarGastos`, la transacción comprende toda la lista de gastos y los avisos que se generan al incorporarlos.
+`GestorTransacciones` agrupa la escritura del gasto y la de sus avisos. En SQLite, los repositorios utilizan la misma conexión durante la operación. Si falla una escritura, se revierte la transacción. En `importarLote`, la transacción comprende toda la lista de gastos y los avisos que se generan al incorporarlos.
 
 ## Configuración de las interfaces
 
 JavaFX registra una instancia de `ConfiguracionSQLite` al arrancar. Los controladores de las vistas obtienen el servicio mediante `Configuracion.getInstancia().getGestionGastos()`. La consola obtiene el suyo de `ConfiguracionSQLite`. Ambas interfaces abren el mismo fichero en la carpeta personal del usuario, incluso cuando se ejecutan desde directorios distintos.
 
 Las pruebas pueden utilizar `ConfiguracionMemoria`, que proporciona a `GestionGastos` los repositorios en memoria. Las reglas de filtrado y evaluación de alertas son las mismas en ambas configuraciones.
+
+## Cuentas e importación
+
+`GestionCuentas` utiliza `RepositorioCuentas` para recuperar las cuentas y sus pagos. `CuentaCompartida` calcula los saldos a partir de esos pagos y del reparto acordado. Los pagos compartidos quedan separados del total personal y de sus alertas.
+
+`ImportacionView` recoge el fichero y presenta el resumen. `Importador.preparar` lee los movimientos y resuelve las cuentas antes de escribir. El resultado es un `LoteImportacion` que se puede descartar. Al aceptar, `Importador.confirmar` delega en `GestionGastos.importarLote` para guardar cuentas, pagos, categorías, gastos y avisos en una sola transacción. Solo después de confirmarla se avisa a los observadores.

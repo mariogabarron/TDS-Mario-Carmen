@@ -80,6 +80,7 @@ public class GastosViewController {
 
         gestion = Configuracion.getInstancia().getGestionGastos();
 
+        tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         TablaGastos.configurar(
             columnaFecha,
             columnaCategoria,

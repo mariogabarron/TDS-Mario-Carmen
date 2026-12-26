@@ -14,10 +14,39 @@ Pulsa **Configurar alertas**, introduce el límite y selecciona la periodicidad 
 
 ## Consultar un aviso
 
-Abre **Historial de notificaciones**. En la imagen, los dos gastos de Videojuegos prueba suman 101 € en noviembre. El total supera el límite mensual de 100 € y genera un aviso. Los 12,30 € de Transporte quedan fuera de esa alerta. El historial conserva la notificación al cerrar y volver a abrir la aplicación.
+Al superar el límite, JavaFX muestra el aviso en cuanto se guarda la operación. Igualar el límite no genera un aviso. Para volver a leerlo, abre **Historial de notificaciones**. En la imagen, los dos gastos de Videojuegos prueba suman 101 € en noviembre. El total supera el límite mensual de 100 € y genera un aviso. Los 12,30 € de Transporte quedan fuera de esa alerta. El historial conserva la notificación al cerrar y volver a abrir la aplicación.
 
 ![Aviso mensual con el periodo, el total de 101 euros y el límite de 100 euros](imagenes/historial.png)
 
+## Repartir un gasto
+
+1. Abre **Cuentas compartidas** y selecciona **Nueva cuenta**. Escribe el nombre de la cuenta.
+2. Para dividir a partes iguales, añade a cada integrante con **Añadir**. Para un reparto distinto, marca antes **Reparto por porcentajes** e indica el porcentaje de cada persona. Deben sumar el 100 %.
+3. Revisa la lista antes de pulsar **Crear cuenta**. Los integrantes quedan fijados.
+4. En **Pagos y saldos**, selecciona la cuenta, el pagador y el importe. Pulsa **Registrar pago**.
+
+Si Raquel paga 30 € y Luis 9 € en una cuenta equitativa con María, a cada uno le corresponden 13 €. Raquel debe recibir 17 €, Luis debe aportar 4 € y María 13 €. Un saldo positivo indica dinero a recibir.
+
+![Consulta de cuentas compartidas](imagenes/cuentas.png)
+
+## Importar movimientos
+
+Pulsa **Importar gastos…** y elige un CSV separado por comas o un TSV separado por tabuladores. Comprueba los integrantes y los importes antes de aceptar. **Repetir la importación duplica los movimientos.**
+
+Con el [fichero de ejemplo](../src/test/resources/tds-ejemplo-datos-gastos.csv) y una base vacía, el resultado es el siguiente.
+
+| Cuenta | Movimientos | Importe | Dónde consultarlos |
+|---|---:|---:|---|
+| Personal | 11 | 119,68 € | Tabla de gastos sin filtros |
+| Compartida 1 | 9 | 158,80 € | Pagos y saldos |
+| Compartida 2 | 9 | 132,28 € | Pagos y saldos |
+
+La aplicación crea cada cuenta compartida nueva con los pagadores del fichero y reparto equitativo. Si falta alguien que no ha pagado o quieres usar porcentajes, cancela y crea antes la cuenta con el mismo nombre. Una cuenta existente conserva su reparto. Si varias coinciden o el pagador no pertenece a la cuenta, la importación se interrumpe.
+
+### Preparar otro fichero
+
+Incluye las columnas `Date`, `Account`, `Category`, `Subcategory`, `Payer`, `Amount` y `Currency`. Usa fechas en orden mes/día/año con hora y minutos, por ejemplo `3/2/2022 10:11` para el 2 de marzo. Indica importes positivos en EUR, como `4.50`. La aplicación conserva el día y usa `Subcategory` como categoría o, si está vacía, `Category`. La hora y la nota se descartan.
+
 ## Usar la consola
 
-Ejecuta `ConsolaGastos` y escribe el número de la opción. Utiliza **1** para consultar los gastos, **2** para dar de alta, **3** para modificar y **4** para eliminar. Las opciones **5** y **6** permiten listar y crear categorías. La opción **0** cierra la consola. La ventana JavaFX puede consultar los gastos guardados desde este menú.
+Ejecuta `mvn clean javafx:run@consola` desde la carpeta del proyecto y escribe el número de la opción. Utiliza **1** para consultar los gastos, **2** para dar de alta, **3** para modificar y **4** para eliminar. Las opciones **5** y **6** permiten listar y crear categorías. La opción **0** cierra la consola. La ventana JavaFX puede consultar los gastos guardados desde este menú.

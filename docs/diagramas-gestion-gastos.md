@@ -68,3 +68,35 @@ Alerta "0..*" --> "0..1" Categoria : restringe a
 La tabla de notificaciones vincula cada aviso a su alerta mediante `alerta_id`. El historial se ordena desde el aviso más reciente y construye el texto a partir de los datos guardados.
 
 El comportamiento de registro se especifica en el [diagrama de secuencia de la HU-01](diagrama-interaccion-hu01.md).
+
+### Cuentas compartidas
+
+```mermaid
+classDiagram
+class CuentaCompartida {
+    UUID id
+    String nombre
+    Map integrantes
+    saldos(pagos)
+}
+class Reparto {
+    <<enumeration>>
+    EQUITATIVO
+    PORCENTUAL
+    cuotas(total, integrantes)
+}
+class PagoCompartido {
+    String pagador
+    BigDecimal importe
+    LocalDate fecha
+    String categoria
+}
+CuentaCompartida --> "1" Reparto : aplica
+CuentaCompartida "1" -- "0..*" PagoCompartido : registra
+```
+
+El mapa de integrantes asocia cada nombre con su peso. El saldo es la suma adelantada menos la cuota asignada. El repositorio vincula los pagos con su cuenta. Los pagos manuales pueden carecer de fecha y categoría. Los importados conservan ambos datos.
+
+### Movimientos del fichero
+
+`Movimiento` representa una fila validada antes de guardarla. Si la cuenta es `Personal`, se crea un `Gasto` con su `Categoria`. Para las demás cuentas se crea un `PagoCompartido` con el nombre del pagador. Esta separación evita sumar los pagos del grupo al gasto personal.

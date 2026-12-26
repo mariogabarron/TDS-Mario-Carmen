@@ -66,7 +66,7 @@ public final class TablaGastos {
 
                     setText(vacia || importe == null
                         ? null
-                        : importe.toPlainString() + " €");
+                        : importe.toPlainString().replace('.', ',') + " €");
                 }
             }
         );

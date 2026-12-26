@@ -27,6 +27,9 @@ sequenceDiagram
         end
     end
     Note over C,A: Confirmación de la transacción
+    opt Hay avisos nuevos
+        C->>SceneManager: avisar(nuevas)
+    end
     C-->>V: Gasto registrado
     V->>V: Actualizar la tabla
 ```

@@ -1,0 +1,35 @@
+.gastos {
+    -fx-background-color: #f3f6fa;
+    -fx-accent: #12675f;
+    -fx-focus-color: #12675f;
+    -fx-faint-focus-color: #12675f22;
+}
+.titulo, .seccion {
+    -fx-text-fill: #19334a;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+.titulo { -fx-font-size: 24px; }
+.total {
+    -fx-text-fill: #105e56;
+    -fx-font-weight: bold;
+    -fx-padding: 7 12;
+    -fx-background-color: #dbefea;
+    -fx-background-radius: 8;
+}
+.panel {
+    -fx-background-color: white;
+    -fx-border-color: #dce3eb;
+    -fx-background-radius: 9;
+    -fx-border-radius: 9;
+    -fx-padding: 12;
+}
+.button.principal { -fx-base: #12675f; -fx-font-weight: bold; }
+.button.principal:hover { -fx-base: #0e524b; }
+#botonEliminar { -fx-text-fill: #922f3b; }
+#estadoFiltros { -fx-text-fill: #496075; }
+.table-view { -fx-fixed-cell-size: 30; }
+.table-cell { -fx-padding: 5 10; }
+#columnaImporte.table-cell { -fx-alignment: CENTER-RIGHT; }
+.tab-pane > .tab-header-area > .tab-header-background { -fx-background-color: transparent; }
+.tab:selected { -fx-background-color: white; -fx-font-weight: bold; }

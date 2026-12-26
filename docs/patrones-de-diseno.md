@@ -17,3 +17,19 @@ Las implementaciones JDBC convierten las filas de SQLite en objetos del dominio.
 `SceneManager` centraliza la apertura de ventanas JavaFX. Su constructor es privado y `getInstancia()` da acceso a la misma instancia desde las vistas.
 
 La configuración se establece en el arranque con `Configuracion.setInstancia`, que admite una sola asignación. Los controladores JavaFX consultan esa configuración para acceder al mismo servicio de gestión.
+
+## Estrategia · Reparto de pagos
+
+`CuentaCompartida` delega el cálculo de las cuotas en `Reparto`. Las constantes del enumerado implementan `peso` de forma distinta. `EQUITATIVO` asigna el mismo peso a todos y `PORCENTUAL` utiliza los porcentajes acordados. El algoritmo común distribuye los céntimos sobrantes por orden de mayor resto y, en caso de empate, por orden de inscripción.
+
+## Observador · Avisos inmediatos
+
+`SceneManager` se registra en `GestionGastos` mediante `addObservadorAlertas`. Al confirmar la operación, el controlador comunica los avisos nuevos mediante `ObservadorAlertas.avisar`. Así puede agrupar los avisos de una importación en una ventana sin que el controlador dependa de JavaFX.
+
+## Adaptador · Lectura de movimientos
+
+El importador espera un `LectorMovimientos` que devuelva objetos `Movimiento`. El lector disponible, `LectorCSV`, ofrece `leerFilas`. `AdaptadorCSV` implementa la interfaz esperada y contiene una referencia al lector. Traduce las columnas, valida la moneda y convierte las fechas e importes. La posición de cada columna se resuelve por su cabecera.
+
+## Método Factoría · Selección del lector
+
+`Importador.preparar` llama al método abstracto `crearLector()`. Las subclases `ImportadorCSV` e `ImportadorTSV` construyen el adaptador con un lector configurado para comas o tabuladores. Ambas heredan la preparación y confirmación del lote. Un nuevo formato puede proporcionar su propio lector sin duplicar la gestión de cuentas.

@@ -11,6 +11,7 @@
 <!-- Hemos trasladado a FXML la estructura visual de la pantalla de gastos. -->
 <BorderPane xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
+            stylesheets="@gastos.css" styleClass="gastos"
             fx:controller="es.um.tds.gastos.vista.GastosViewController">
     <padding>
         <Insets top="20" right="20" bottom="20" left="20"/>
@@ -22,31 +23,32 @@
             <padding>
                 <Insets top="0" right="0" bottom="15" left="0"/>
             </padding>
-            <Label text="Gestión de gastos"
-                   style="-fx-font-size: 24px; -fx-font-weight: bold;"/>
-            <Label fx:id="etiquetaTotal"/>
-            <fx:include source="acciones-alertas.fxml"/>
-            <HBox spacing="8">
+            <HBox alignment="CENTER_LEFT" spacing="12">
+                <Label text="Gestión de gastos" styleClass="titulo"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="etiquetaTotal" styleClass="total"/>
+            </HBox>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <fx:include source="acciones-alertas.fxml"/>
+                <Region HBox.hgrow="ALWAYS"/>
                 <Button text="Cuentas compartidas" onAction="#mostrarCuentas"/>
                 <Button text="Importar gastos…" onAction="#importarGastos"/>
             </HBox>
-            <VBox spacing="8">
-                <Label text="Filtrar gastos"/>
-                <HBox spacing="10" alignment="CENTER_LEFT">
+            <VBox spacing="8" styleClass="panel">
+                <HBox spacing="8" alignment="CENTER_LEFT">
                     <MenuButton fx:id="menuMeses" text="Meses"/>
                     <MenuButton fx:id="menuCategoriasFiltro" text="Categorías"/>
-                    <Button text="Aplicar filtros" onAction="#aplicarFiltros"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="Desde"/>
+                    <DatePicker fx:id="filtroDesde" editable="false" promptText="Sin límite inicial"/>
+                    <Label text="Hasta"/>
+                    <DatePicker fx:id="filtroHasta" editable="false" promptText="Sin límite final"/>
+                </HBox>
+                <HBox spacing="8" alignment="CENTER_LEFT">
+                    <Label fx:id="estadoFiltros" text="Sin filtros" wrapText="true" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
                     <Button text="Limpiar filtros" onAction="#limpiarFiltros"/>
+                    <Button text="Aplicar filtros" styleClass="principal" onAction="#aplicarFiltros"/>
                 </HBox>
-                <HBox spacing="10" alignment="CENTER_LEFT">
-                    <Label text="Desde:"/>
-                    <DatePicker fx:id="filtroDesde" editable="false"
-                                promptText="Sin límite inicial"/>
-                    <Label text="Hasta:"/>
-                    <DatePicker fx:id="filtroHasta" editable="false"
-                                promptText="Sin límite final"/>
-                </HBox>
-                <Label fx:id="estadoFiltros" text="Sin filtros" wrapText="true"/>
             </VBox>
         </VBox>
     </top>
@@ -101,36 +103,35 @@
         </TabPane>
     </center>
 
-    <!-- Asociamos los eventos del formulario a los métodos de GastosController. -->
     <bottom>
-        <VBox spacing="12">
-            <padding>
-                <Insets top="15" right="0" bottom="0" left="0"/>
-            </padding>
-            <HBox spacing="10">
-                <Button fx:id="botonEditar" text="Editar seleccionado"
-                        onAction="#cargarGastoSeleccionado"/>
-                <Button fx:id="botonEliminar" text="Eliminar seleccionado"
-                        onAction="#eliminarGasto"/>
+        <VBox spacing="10">
+            <padding><Insets top="10"/></padding>
+            <HBox spacing="8" alignment="CENTER_RIGHT">
+                <Button fx:id="botonEditar" text="Editar seleccionado" onAction="#cargarGastoSeleccionado"/>
+                <Button fx:id="botonEliminar" text="Eliminar seleccionado" onAction="#eliminarGasto"/>
             </HBox>
-            <Label fx:id="modoFormulario" text="Nuevo gasto"/>
-            <GridPane hgap="10" vgap="10">
-                <Label text="Importe (€):" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
-                <TextField fx:id="campoImporte" promptText="Ejemplo: 12,50"
-                           GridPane.columnIndex="1" GridPane.rowIndex="0"/>
-                <Label text="Fecha:" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
-                <DatePicker fx:id="campoFecha" editable="false"
-                            GridPane.columnIndex="1" GridPane.rowIndex="1"/>
-                <Label text="Categoría:" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
-                <ComboBox fx:id="campoCategoria" maxWidth="Infinity"
-                          GridPane.columnIndex="1" GridPane.rowIndex="2"/>
-                <Button text="Nueva categoría" onAction="#crearCategoria"
-                        GridPane.columnIndex="2" GridPane.rowIndex="2"/>
-            </GridPane>
-            <HBox spacing="10" alignment="CENTER_LEFT">
-                <Button fx:id="botonGuardar" text="Añadir gasto" onAction="#guardarGasto"/>
-                <Button text="Nuevo / cancelar edición" onAction="#prepararNuevoGasto"/>
-            </HBox>
+            <VBox spacing="8" styleClass="panel">
+                <Label fx:id="modoFormulario" text="Nuevo gasto" styleClass="seccion"/>
+                <HBox spacing="12" alignment="BOTTOM_LEFT">
+                    <VBox spacing="4">
+                        <Label text="Importe (€)"/>
+                        <TextField fx:id="campoImporte" prefColumnCount="12" promptText="Ejemplo: 12,50"/>
+                    </VBox>
+                    <VBox spacing="4">
+                        <Label text="Fecha"/>
+                        <DatePicker fx:id="campoFecha" editable="false"/>
+                    </VBox>
+                    <VBox spacing="4" HBox.hgrow="ALWAYS">
+                        <Label text="Categoría"/>
+                        <ComboBox fx:id="campoCategoria" prefWidth="200" maxWidth="Infinity"/>
+                    </VBox>
+                    <Button text="Nueva categoría" minWidth="-Infinity" onAction="#crearCategoria"/>
+                </HBox>
+                <HBox spacing="8" alignment="CENTER_RIGHT">
+                    <Button text="Nuevo / cancelar edición" onAction="#prepararNuevoGasto"/>
+                    <Button fx:id="botonGuardar" text="Añadir gasto" styleClass="principal" onAction="#guardarGasto"/>
+                </HBox>
+            </VBox>
         </VBox>
     </bottom>
 </BorderPane>
