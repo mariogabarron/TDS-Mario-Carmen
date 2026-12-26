@@ -4,6 +4,7 @@ import java.util.Objects;
 import java.util.Locale;
 import java.nio.file.Path;
 import es.um.tds.gastos.controlador.Importador;
+import es.um.tds.gastos.persistencia.RepositorioImportaciones;
 import es.um.tds.gastos.controlador.ImportadorCSV;
 import es.um.tds.gastos.controlador.ImportadorTSV;
 
@@ -37,13 +38,15 @@ public abstract class Configuracion {
 
     public abstract GestionGastos getGestionGastos();
 
+    protected abstract RepositorioImportaciones getRepositorioImportaciones();
+
     public Importador getImportador(Path fichero) {
         String nombre = fichero.getFileName().toString().toLowerCase(Locale.ROOT);
         if (nombre.endsWith(".csv")) {
-            return new ImportadorCSV(getGestionGastos(), getGestionCuentas());
+            return new ImportadorCSV(getGestionGastos(), getGestionCuentas(), getRepositorioImportaciones());
         }
         if (nombre.endsWith(".tsv")) {
-            return new ImportadorTSV(getGestionGastos(), getGestionCuentas());
+            return new ImportadorTSV(getGestionGastos(), getGestionCuentas(), getRepositorioImportaciones());
         }
         throw new IllegalArgumentException("Selecciona un fichero CSV o TSV.");
     }

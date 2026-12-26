@@ -1,5 +1,7 @@
 package es.um.tds.gastos.persistencia;
 
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.Optional;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -23,6 +25,32 @@ public final class AlmacenMemoria implements GestorTransacciones {
 
     private final List<Notificacion> notificaciones =
         new ArrayList<>();
+
+    private final Map<String, UUID> importadas = new HashMap<>();
+
+    public RepositorioImportaciones getRepositorioImportaciones() {
+        return new RepositorioImportaciones() {
+            @Override
+            public Map<String, UUID> registradas(Collection<String> huellas) {
+                var conocidas = new HashMap<String, UUID>();
+                for (String huella : huellas) {
+                    if (importadas.containsKey(huella)) conocidas.put(huella, importadas.get(huella));
+                }
+                return conocidas;
+            }
+
+            @Override
+            public void registrar(Collection<String> huellas, Map<String, UUID> ids) {
+                for (String huella : huellas) {
+                    if (importadas.containsKey(huella)) {
+                        throw new IllegalArgumentException(
+                                "Se han importado movimientos desde la vista previa. Vuelve a abrir el fichero.");
+                    }
+                    importadas.put(huella, ids.get(huella));
+                }
+            }
+        };
+    }
 
     public AlmacenMemoria() {
         for (String nombre : List.of(
@@ -96,6 +124,7 @@ public final class AlmacenMemoria implements GestorTransacciones {
                         "El gasto no está registrado."
                     );
                 }
+                importadas.values().removeIf(gasto.getId()::equals);
             }
             
             @Override
@@ -243,6 +272,7 @@ public final class AlmacenMemoria implements GestorTransacciones {
     @Override
     public void ejecutar(Runnable operacion) {
 
+        var copiaImportadas = new HashMap<>(importadas);
         var copiaGastos = new LinkedHashMap<>(gastos);
         var copiaCategorias = new LinkedHashMap<>(categorias);
         var copiaAlertas = new LinkedHashMap<>(alertas);
@@ -253,6 +283,9 @@ public final class AlmacenMemoria implements GestorTransacciones {
             operacion.run();
 
         } catch (RuntimeException | Error e) {
+
+            importadas.clear();
+            importadas.putAll(copiaImportadas);
 
             gastos.clear();
             gastos.putAll(copiaGastos);

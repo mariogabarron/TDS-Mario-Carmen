@@ -4,8 +4,9 @@ import es.um.tds.gastos.importacion.Movimiento;
 import es.um.tds.gastos.modelo.CuentaCompartida;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.stream.Stream;
 
-public record LoteImportacion(List<Movimiento> personales, List<Grupo> grupos) {
+public record LoteImportacion(List<Movimiento> personales, List<Grupo> grupos, int omitidos) {
     public LoteImportacion {
         personales = List.copyOf(personales);
         grupos = List.copyOf(grupos);
@@ -19,6 +20,15 @@ public record LoteImportacion(List<Movimiento> personales, List<Grupo> grupos) {
         public BigDecimal total() {
             return sumar(pagos);
         }
+    }
+
+    public boolean vacio() {
+        return personales.isEmpty() && grupos.isEmpty();
+    }
+
+    List<String> huellas() {
+        return Stream.concat(personales.stream(), grupos.stream().flatMap(g -> g.pagos().stream()))
+                .map(Movimiento::huella).toList();
     }
 
     public int numeroPagos() {

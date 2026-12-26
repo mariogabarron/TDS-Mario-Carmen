@@ -9,6 +9,7 @@ import es.um.tds.gastos.persistencia.*;
 public class ConfiguracionSQLite extends Configuracion {
 
     private final GestionCuentas cuentas;
+    private final RepositorioImportaciones importaciones;
     private final GestionGastos gestion;
 
     public ConfiguracionSQLite() {
@@ -23,6 +24,7 @@ public class ConfiguracionSQLite extends Configuracion {
 
         BaseDatos base = new BaseDatos(fichero);
 
+        this.importaciones = new ImportacionesSQLite(base);
         this.cuentas = new GestionCuentas(new CuentasSQLite(base));
         this.gestion = new GestionGastos(
             new GastosSQLite(base),
@@ -30,6 +32,11 @@ public class ConfiguracionSQLite extends Configuracion {
             new AlertasSQLite(base),
             base
         );
+    }
+
+    @Override
+    protected RepositorioImportaciones getRepositorioImportaciones() {
+        return importaciones;
     }
 
     @Override

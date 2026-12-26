@@ -3,7 +3,11 @@ package es.um.tds.gastos.importacion;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -45,6 +49,19 @@ public final class AdaptadorCSV implements LectorMovimientos {
         return filas.stream().skip(1).map(fila -> adaptar(fila, columnas)).toList();
     }
 
+    private static String huella(String... campos) {
+        var texto = new StringBuilder();
+        for (String campo : campos) {
+            texto.append(campo.length()).append(':').append(campo);
+        }
+        try {
+            var sha = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(sha.digest(texto.toString().getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private Movimiento adaptar(LectorCSV.Fila fila, Map<String, Integer> columnas) {
         var datos = fila.campos();
         String error = "Fila " + fila.numero() + ": ";
@@ -72,7 +89,11 @@ public final class AdaptadorCSV implements LectorMovimientos {
             if (importe.signum() <= 0) {
                 throw new IllegalArgumentException(error + "el importe debe ser positivo.");
             }
-            return new Movimiento(fila.numero(), fecha.toLocalDate(), cuenta, categoria, pagador, importe);
+            String nota = columnas.containsKey("note") ? datos.get(columnas.get("note")) : "";
+            String huella = huella(fecha.toString(), cuenta.toUpperCase(Locale.ROOT),
+                    datos.get(columnas.get("category")), categoria.toUpperCase(Locale.ROOT),
+                    pagador, importe.toPlainString(), nota);
+            return new Movimiento(fila.numero(), fecha.toLocalDate(), cuenta, categoria, pagador, importe, huella);
         } catch (DateTimeParseException e) {
             throw new IllegalArgumentException(error + "fecha incorrecta. Usa mes/día/año hora:minuto.", e);
         }

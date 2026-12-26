@@ -202,4 +202,143 @@ class ImportacionTest {
         var error = assertThrows(IllegalArgumentException.class, () -> importar(config, csv(PAGO)));
         assertTrue(error.getMessage().contains("varias cuentas"));
     }
+
+    @Test
+    void repetirEjemploConOtroNombreTrasReabrirNoDuplicaNada() throws Exception {
+        Path original = Path.of(getClass().getResource("/tds-ejemplo-datos-gastos.csv").toURI());
+        Path copia = Files.copy(original, carpeta.resolve("copia.csv"));
+        Path db = carpeta.resolve("repetido.db");
+        var config = new ConfiguracionSQLite(db);
+        config.getGestionGastos().crearAlerta(BigDecimal.ONE, PeriodoAlerta.MENSUAL, null);
+        importar(config, original);
+        var avisos = config.getGestionGastos().getHistorial();
+        assertFalse(avisos.isEmpty());
+
+        var otra = new ConfiguracionSQLite(db);
+        otra.getGestionGastos().addObservadorAlertas(nuevas -> fail("Aviso duplicado"));
+        var importador = otra.getImportador(copia);
+        var lote = importador.preparar(copia);
+        assertTrue(lote.vacio());
+        assertEquals(29, lote.omitidos());
+        importador.confirmar(lote);
+        assertEquals(11, otra.getGestionGastos().getGastos().size());
+        assertEquals(new BigDecimal("119.68"), otra.getGestionGastos().calcularTotal());
+        assertEquals(avisos, otra.getGestionGastos().getHistorial());
+        var repo = new CuentasSQLite(new BaseDatos(db));
+        assertEquals(2, repo.listar().size());
+        for (var cuenta : repo.listar()) assertEquals(9, repo.pagos(cuenta.id()).size());
+    }
+
+    @Test
+    void omiteFilasRepetidasYConservaHoraONotaDistintas() throws Exception {
+        var config = new ConfiguracionMemoria();
+        Path ruta = csv(PERSONAL + PERSONAL + PAGO + PAGO);
+        var importador = config.getImportador(ruta);
+        var lote = importador.preparar(ruta);
+        assertEquals(2, lote.omitidos());
+        assertEquals(1, lote.numeroPagos());
+        assertEquals(1, lote.personales().size());
+        assertEquals(2, importador.preparar(ruta).omitidos());
+        importador.confirmar(lote);
+        var tsv = Files.writeString(carpeta.resolve("otro.tsv"),
+                (CABECERA + PAGO.replace("30,", "30.00,") + PERSONAL
+                        + PERSONAL.replace("1:39", "1:40") + PERSONAL.replace("Café", "Té")
+                        + PAGO.replace("Pizza", "Cena")).replace(',', '\t'));
+        var segundo = config.getImportador(tsv);
+        var parcial = segundo.preparar(tsv);
+        assertEquals(2, parcial.omitidos());
+        assertEquals(2, parcial.personales().size());
+        assertEquals(1, parcial.numeroPagos());
+        assertEquals(new BigDecimal("39.00"), parcial.total());
+        segundo.confirmar(parcial);
+        assertEquals(3, config.getGestionGastos().getGastos().size());
+        assertTrue(segundo.preparar(tsv).vacio());
+    }
+
+    @Test
+    void unaVistaPreviaDesactualizadaNoEscribeNiBloqueaLasFilasNuevas() throws Exception {
+        Path db = carpeta.resolve("dos.db");
+        var primero = new ConfiguracionSQLite(db);
+        var segundo = new ConfiguracionSQLite(db);
+        Path nuevo = csv(PERSONAL.replace("Café", "Pan") + PERSONAL + PAGO);
+        var lector = primero.getImportador(nuevo);
+        var pendiente = lector.preparar(nuevo);
+        Path otro = Files.writeString(carpeta.resolve("solo.csv"), CABECERA + PERSONAL);
+        importar(segundo, otro);
+        assertThrows(IllegalArgumentException.class, () -> lector.confirmar(pendiente));
+        assertEquals(1, primero.getGestionGastos().getGastos().size());
+        assertTrue(primero.getGestionCuentas().listar().isEmpty());
+        var actualizado = lector.preparar(nuevo);
+        assertEquals(1, actualizado.omitidos());
+        assertEquals(1, actualizado.personales().size());
+        assertEquals(1, actualizado.numeroPagos());
+        lector.confirmar(actualizado);
+        assertEquals(2, primero.getGestionGastos().getGastos().size());
+    }
+
+    @Test
+    void noConfundeUnAltaManualConUnaImportacion() throws Exception {
+        var config = new ConfiguracionMemoria();
+        var gastos = config.getGestionGastos();
+        gastos.registrarGasto(new BigDecimal("4.50"), LocalDate.of(2022, 2, 28), gastos.crearCategoria("Comida"));
+        Path ruta = csv(PERSONAL);
+        importar(config, ruta);
+        importar(config, ruta);
+        assertEquals(2, gastos.getGastos().size());
+    }
+
+    @Test
+    void recuperarSoloElGastoEliminadoConservaLasEdiciones() throws Exception {
+        for (Configuracion config : List.of(new ConfiguracionMemoria(),
+                new ConfiguracionSQLite(carpeta.resolve("editar.db")))) {
+            var ruta = csv(PERSONAL + PERSONAL.replace("1:39", "1:42") + PAGO);
+            var lector = config.getImportador(ruta);
+            var gestion = config.getGestionGastos();
+            importar(config, ruta);
+            var primero = gestion.getGastos().getFirst();
+            gestion.modificarGasto(primero, BigDecimal.TEN, primero.getFecha(), primero.getCategoria());
+            assertTrue(lector.preparar(ruta).vacio());
+            gestion.eliminarGasto(gestion.getGastos().getLast());
+            var recuperar = lector.preparar(ruta);
+            assertEquals(1, recuperar.personales().size());
+            assertEquals(3, recuperar.personales().getFirst().fila());
+            assertEquals(2, recuperar.omitidos());
+            assertEquals(0, recuperar.numeroPagos());
+            lector.confirmar(recuperar);
+            assertEquals(new BigDecimal("14.50"), gestion.calcularTotal());
+            assertTrue(lector.preparar(ruta).vacio());
+        }
+    }
+
+    @Test
+    void recuperaGastosBorradosConHuellasAntiguasSinDuplicarPagos() throws Exception {
+        Path ruta = Path.of(getClass().getResource("/tds-ejemplo-datos-gastos.csv").toURI());
+        Path db = carpeta.resolve("huellas.db");
+        var inicial = new ConfiguracionSQLite(db);
+        importar(inicial, ruta);
+        try (var con = DriverManager.getConnection("jdbc:sqlite:" + db);
+             var orden = con.createStatement()) {
+            orden.execute("CREATE TABLE antiguas (huella TEXT PRIMARY KEY NOT NULL)");
+            orden.execute("INSERT INTO antiguas SELECT huella FROM movimientos_importados");
+            orden.execute("DROP TABLE movimientos_importados");
+            orden.execute("ALTER TABLE antiguas RENAME TO movimientos_importados");
+        }
+        var gestion = inicial.getGestionGastos();
+        gestion.getGastos().forEach(gestion::eliminarGasto);
+
+        var lector = new ConfiguracionSQLite(db).getImportador(ruta);
+        var lote = lector.preparar(ruta);
+        assertEquals(11, lote.personales().size());
+        assertEquals(new BigDecimal("119.68"), lote.total());
+        assertEquals(18, lote.omitidos());
+        assertEquals(0, lote.numeroPagos());
+        assertTrue(gestion.getGastos().isEmpty());
+        lector.confirmar(lote);
+        var otra = new ConfiguracionSQLite(db);
+        assertTrue(otra.getImportador(ruta).preparar(ruta).vacio());
+        var repo = new CuentasSQLite(new BaseDatos(db));
+        for (var cuenta : repo.listar()) assertEquals(9, repo.pagos(cuenta.id()).size());
+        gestion.eliminarGasto(gestion.getGastos().getFirst());
+        assertEquals(1, otra.getImportador(ruta).preparar(ruta).personales().size());
+    }
 }

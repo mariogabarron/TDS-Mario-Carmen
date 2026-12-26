@@ -1,7 +1,7 @@
 <h1 align="center">Gestión de Gastos</h1>
 
 <p align="center">
-  Tecnología de Desarrollo Software<br>
+  Tecnologías de Desarrollo de Software<br>
   Universidad de Murcia · Curso 2026/2027
 </p>
 
@@ -28,13 +28,13 @@ consultas, filtros, representaciones gráficas y alertas de consumo. Sigue una a
 la lógica de aplicación y el modelo de dominio. Se utiliza JavaFX
 para la interfaz gráfica y Maven para la gestión de dependencias.
 
-En JavaFX puedes importar movimientos CSV o TSV, consultar el historial de alertas y repartir pagos entre los integrantes de una cuenta. La consola permite gestionar gastos personales y categorías.
+En JavaFX puedes consultar los gastos en una tabla, dos gráficos y un calendario mensual. Los filtros de fechas, meses y categorías se aplican a las cuatro vistas. También puedes configurar alertas semanales o mensuales, revisar su historial, repartir pagos a partes iguales o por porcentajes e importar movimientos CSV y TSV. La consola permite gestionar gastos personales y categorías.
 
 ![Pantalla principal de JavaFX](docs/imagenes/gastos.png)
 
 ## Ejecución
 
-**Requisitos:** JDK 21 y Maven.
+Utiliza JDK 21 y Maven. Ejecuta los comandos desde la carpeta que contiene `pom.xml`.
 
 ### Interfaz gráfica
 
@@ -56,13 +56,21 @@ Log4j escribe en `~/gestion-gastos.log`.
 
 ### Probar la importación
 
-En **Importar gastos…**, selecciona el [CSV de ejemplo](src/test/resources/tds-ejemplo-datos-gastos.csv). El resumen muestra 29 movimientos por 410,76 €. Puedes cancelar sin guardar. Consulta el [manual](docs/manual-de-usuario.md) antes de repetir una importación.
+1. Con una base vacía, abre **Importar gastos…** y selecciona [tds-ejemplo-datos-gastos.csv](src/test/resources/tds-ejemplo-datos-gastos.csv). Puedes cancelar la vista previa sin guardar nada.
+2. Confirma los 29 movimientos por 410,76 €. La tabla personal recoge 11 gastos por 119,68 €. En **Cuentas compartidas** quedan 18 pagos por 291,08 € entre las dos cuentas.
+3. Vuelve a seleccionar el fichero. La aplicación indica que ha omitido las 29 filas y mantiene los totales y el historial de alertas. Si el extracto incluye movimientos nuevos, solo esos entran en la vista previa.
+
+Si borras un gasto personal y vuelves a abrir el extracto, puedes importar de nuevo ese gasto. Los pagos compartidos permanecen en sus cuentas aunque la tabla personal esté vacía.
+
+La detección de duplicados funciona por movimiento, incluso al cambiar el nombre del archivo o al pasar de CSV a TSV. Los datos importados con versiones sin este control carecen de identificador de origen. Evita volver a cargar esos extractos. Consulta los [criterios de importación](docs/manual-de-usuario.md#importar-movimientos).
 
 ### Pruebas
 
 ```bash
 mvn clean test
 ```
+
+Las pruebas JUnit utilizan repositorios en memoria y bases SQLite temporales. Cubren altas, edición y borrado, búsquedas por identificador, filtros combinados, validación de importes y categorías, alertas, repartos, importaciones repetidas y la reversión de un lote fallido.
 
 ## Documentación
 
@@ -74,34 +82,3 @@ mvn clean test
 | [Arquitectura y diseño](docs/arquitectura-y-diseno.md) | Organización del sistema y justificación de las decisiones de diseño. |
 | [Patrones de diseño](docs/patrones-de-diseno.md) | Aplicación y justificación de los patrones utilizados. |
 | [Manual de usuario](docs/manual-de-usuario.md) | Uso de JavaFX y la consola, reparto de pagos e importación. |
-
-
-## Seguimiento del proyecto
-
-### Gastos y alertas
-
-- [x] Mostrar una notificación inmediata al superar el límite de una alerta.
-- [ ] Ampliar las pruebas unitarias de gastos, categorías, filtros y validaciones.
-- [ ] Añadir pruebas de búsqueda por identificador y persistencia.
-- [x] Comprobar que un lote fallido se revierte sin avisar a los observadores.
-- [ ] Repetir la verificación de JavaFX y la consola con la versión final.
-
-### Cuentas compartidas e importación
-
-- [x] Implementar cuentas compartidas.
-- [x] Implementar reparto equitativo y porcentual mediante el patrón Estrategia.
-- [x] Implementar el cálculo y la consulta de saldos.
-- [x] Implementar la importación de ficheros mediante los patrones Adaptador y Método Factoría.
-- [x] Probar el importador con el CSV de la asignatura, datos inválidos y reapertura de SQLite.
-
-### Mejoras opcionales
-
-- [x] Implementar una vista de calendario.
-- [x] Mejorar el diseño visual y la usabilidad de JavaFX.
-- [ ] Sincronizar las categorías de los filtros ante modificaciones y eliminaciones.
-- [ ] Diferenciar los errores de persistencia de los errores de actualización de la vista.
-
-### Documentación y entrega
-
-- [x] Documentar cuentas, avisos inmediatos e importación en las historias, el modelo, la arquitectura, los patrones y el manual.
-- [ ] Ejecutar todas las pruebas y verificar el funcionamiento desde una instalación limpia.

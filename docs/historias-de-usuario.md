@@ -140,6 +140,8 @@ Como usuario, quiero revisar un fichero antes de incorporar sus movimientos pers
 
 - Al seleccionar el CSV de ejemplo, veo 29 movimientos por 410,76 €. Si cancelo, no se guarda ninguno.
 - Al confirmar en una base vacía, aparecen 11 gastos personales y 18 pagos repartidos entre dos cuentas.
+- Si vuelvo a importar el mismo ejemplo, se omiten los 29 movimientos sin duplicar pagos, gastos ni avisos. Si el fichero incluye también una fila nueva, el resumen y el importe a guardar solo incluyen esa fila.
+- Si elimino uno de los gastos personales importados y vuelvo a abrir el fichero, se ofrece recuperar solo ese gasto. Los demás movimientos quedan intactos.
 - Si una fila es inválida o falla la escritura del lote, no se guarda una parte del fichero ni se emiten avisos del lote.
 
 ## Referencia para el diagrama de interacción

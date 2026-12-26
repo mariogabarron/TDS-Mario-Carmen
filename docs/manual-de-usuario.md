@@ -37,7 +37,7 @@ Si Raquel paga 30 € y Luis 9 € en una cuenta equitativa con María, a cada u
 
 ## Importar movimientos
 
-Pulsa **Importar gastos…** y elige un CSV separado por comas o un TSV separado por tabuladores. Comprueba los integrantes y los importes antes de aceptar. **Repetir la importación duplica los movimientos.**
+Pulsa **Importar gastos…** y elige un CSV separado por comas o un TSV separado por tabuladores. Comprueba los integrantes y los importes antes de aceptar. El resumen muestra el número de filas repetidas que se omiten y suma únicamente las nuevas. Si todas se habían importado, aparece **No hay movimientos nuevos** y la operación termina sin guardar cambios.
 
 Con el [fichero de ejemplo](../src/test/resources/tds-ejemplo-datos-gastos.csv) y una base vacía, el resultado es el siguiente.
 
@@ -49,9 +49,17 @@ Con el [fichero de ejemplo](../src/test/resources/tds-ejemplo-datos-gastos.csv) 
 
 La aplicación crea cada cuenta compartida nueva con los pagadores del fichero y reparto equitativo. Si falta alguien que no ha pagado o quieres usar porcentajes, cancela y crea antes la cuenta con el mismo nombre. Una cuenta existente conserva su reparto. Si varias coinciden o el pagador no pertenece a la cuenta, la importación se interrumpe.
 
+### Cómo se reconocen los duplicados
+
+La aplicación compara la fecha y hora, la cuenta, el medio de pago, la categoría, el pagador, el importe en euros y la nota. Dos compras del mismo día por el mismo importe se distinguen, por ejemplo, si cambia la hora. Si dos operaciones reales coinciden en todos esos campos, usa notas diferentes para que se importen ambas.
+
+La comprobación funciona dentro de un fichero y entre importaciones, incluso tras cerrar la aplicación. Los gastos introducidos a mano no se marcan como importados. Editar un gasto conserva el vínculo con su fila de origen. Si lo eliminas y vuelves a abrir el fichero, puedes recuperarlo sin repetir los demás gastos ni los pagos compartidos. La tabla principal muestra solo gastos personales. Los pagos de las cuentas compartidas se conservan por separado.
+
+**Importaciones anteriores a este control.** La aplicación no puede reconocer de forma fiable las filas que se guardaron sin su identificador de origen. Si ya cargaste un extracto con una versión anterior, evita volver a importarlo. Los datos existentes se conservan.
+
 ### Preparar otro fichero
 
-Incluye las columnas `Date`, `Account`, `Category`, `Subcategory`, `Payer`, `Amount` y `Currency`. Usa fechas en orden mes/día/año con hora y minutos, por ejemplo `3/2/2022 10:11` para el 2 de marzo. Indica importes positivos en EUR, como `4.50`. La aplicación conserva el día y usa `Subcategory` como categoría o, si está vacía, `Category`. La hora y la nota se descartan.
+Incluye las columnas `Date`, `Account`, `Category`, `Subcategory`, `Payer`, `Amount` y `Currency`. Usa fechas en orden mes/día/año con hora y minutos, por ejemplo `3/2/2022 10:11` para el 2 de marzo. Indica importes positivos en EUR, como `4.50`. La aplicación conserva el día y usa `Subcategory` como categoría o, si está vacía, `Category`. La hora y la nota opcional (`Note`) se utilizan para reconocer la fila y no se muestran en el gasto.
 
 ## Usar la consola
 

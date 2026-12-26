@@ -145,6 +145,26 @@ public final class BaseDatos implements GestorTransacciones {
             sentencia.execute(cuentas);
             sentencia.execute(integrantes);
             sentencia.execute(pagos);
+            sentencia.execute("""
+                CREATE TABLE IF NOT EXISTS movimientos_importados (
+                    huella TEXT PRIMARY KEY NOT NULL
+                )""");
+            boolean vinculada = false;
+            try (var columnas = sentencia.executeQuery("PRAGMA table_info(movimientos_importados)")) {
+                while (columnas.next()) {
+                    if ("gasto_id".equals(columnas.getString("name"))) vinculada = true;
+                }
+            }
+            if (!vinculada) {
+                sentencia.execute("""
+                    ALTER TABLE movimientos_importados ADD COLUMN gasto_id TEXT
+                    REFERENCES gastos(id) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED
+                    """);
+            }
+            sentencia.execute("""
+                CREATE INDEX IF NOT EXISTS idx_importacion_gasto ON movimientos_importados(gasto_id)
+                """);
+
             // Las bases anteriores solo guardaban pagador e importe.
             var nombres = new HashSet<String>();
             try (var columnas = sentencia.executeQuery("PRAGMA table_info(pagos)")) {

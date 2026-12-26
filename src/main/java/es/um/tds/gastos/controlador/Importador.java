@@ -3,18 +3,23 @@ package es.um.tds.gastos.controlador;
 import es.um.tds.gastos.importacion.LectorMovimientos;
 import es.um.tds.gastos.importacion.Movimiento;
 import es.um.tds.gastos.modelo.*;
+import es.um.tds.gastos.persistencia.RepositorioImportaciones;
 
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
 public abstract class Importador {
     private final GestionGastos gastos;
     private final GestionCuentas cuentas;
+    private final RepositorioImportaciones importaciones;
 
-    protected Importador(GestionGastos gastos, GestionCuentas cuentas) {
+    protected Importador(GestionGastos gastos, GestionCuentas cuentas,
+                         RepositorioImportaciones importaciones) {
+        this.importaciones = importaciones;
         this.gastos = gastos;
         this.cuentas = cuentas;
     }
@@ -23,10 +28,17 @@ public abstract class Importador {
     protected abstract LectorMovimientos crearLector();
 
     public final LoteImportacion preparar(Path fichero) throws IOException {
-        var movimientos = crearLector().leer(fichero);
-        if (movimientos.isEmpty()) {
+        var filasLeidas = crearLector().leer(fichero);
+        if (filasLeidas.isEmpty()) {
             throw new IllegalArgumentException("El fichero no contiene movimientos.");
         }
+        var nuevos = new LinkedHashMap<String, Movimiento>();
+        for (Movimiento fila : filasLeidas) {
+            nuevos.putIfAbsent(fila.huella(), fila);
+        }
+        excluirRegistrados(nuevos);
+        int omitidos = filasLeidas.size() - nuevos.size();
+        var movimientos = nuevos.values();
         var compartidos = movimientos.stream()
                 .filter(m -> !m.esPersonal())
                 .collect(Collectors.groupingBy(m -> clave(m.cuenta()),
@@ -61,12 +73,39 @@ public abstract class Importador {
         }
         var personales = movimientos.stream().filter(Movimiento::esPersonal)
                 .sorted(Comparator.comparing(Movimiento::fecha)).toList();
-        return new LoteImportacion(personales, grupos);
+        return new LoteImportacion(personales, grupos, omitidos);
+    }
+
+    private record DatosAnteriores(LocalDate fecha, BigDecimal importe, String categoria) {}
+
+    private void excluirRegistrados(Map<String, Movimiento> nuevos) {
+        var conocidas = importaciones.registradas(nuevos.keySet());
+        Set<DatosAnteriores> anteriores = null;
+        for (var entrada : conocidas.entrySet()) {
+            Movimiento m = nuevos.get(entrada.getKey());
+            if (m.esPersonal() && entrada.getValue() == null) {
+                if (anteriores == null) {
+                    anteriores = gastos.getGastos().stream()
+                            .map(g -> new DatosAnteriores(g.getFecha(), g.getImporte(), clave(g.getCategoria().getNombre())))
+                            .collect(Collectors.toSet());
+                }
+                if (!anteriores.contains(new DatosAnteriores(m.fecha(), m.importe(), clave(m.categoria())))) {
+                    continue;
+                }
+            }
+            nuevos.remove(m.huella());
+        }
     }
 
     public final void confirmar(LoteImportacion lote) {
         // La vista confirma exactamente los datos revisados, sin volver a abrir el fichero.
+        if (lote.vacio()) return;
         gastos.importarLote(() -> {
+            var ids = new HashMap<String, UUID>();
+            for (Movimiento m : lote.personales()) {
+                ids.put(m.huella(), UUID.randomUUID());
+            }
+            importaciones.registrar(lote.huellas(), ids);
             for (var grupo : lote.grupos()) {
                 if (grupo.nueva()) cuentas.agregarCuenta(grupo.cuenta());
                 for (Movimiento m : grupo.pagos()) {
@@ -80,7 +119,7 @@ public abstract class Importador {
             for (Movimiento m : lote.personales()) {
                 Categoria categoria = categorias.computeIfAbsent(clave(m.categoria()),
                         nombre -> gastos.crearCategoria(m.categoria()));
-                apuntes.add(new Gasto(m.importe(), m.fecha(), categoria));
+                apuntes.add(new Gasto(ids.get(m.huella()), m.importe(), m.fecha(), categoria));
             }
             return apuntes;
         });

@@ -28,7 +28,20 @@ final class ImportacionView {
     }
 
     boolean confirmar(LoteImportacion lote) {
+        if (lote.vacio()) {
+            var aviso = new Alert(Alert.AlertType.INFORMATION);
+            aviso.initOwner(ventana);
+            aviso.setTitle("Importar gastos");
+            aviso.setHeaderText("No hay movimientos nuevos");
+            aviso.setContentText("Todos los movimientos ya se habían importado. Filas omitidas: " + lote.omitidos());
+            aviso.showAndWait();
+            return false;
+        }
         var resumen = new StringBuilder();
+        if (lote.omitidos() > 0) {
+            resumen.append("Filas repetidas omitidas: ").append(lote.omitidos())
+                    .append(". El resumen incluye solo movimientos nuevos.\n\n");
+        }
         resumen.append("Personal · ").append(lote.personales().size()).append(" gastos · ")
                 .append(euros.format(lote.totalPersonal())).append("\n");
         for (var grupo : lote.grupos()) {
@@ -45,7 +58,8 @@ final class ImportacionView {
                     .append("equitativo. El grupo quedará fijo. Si falta alguien o quieres porcentajes, ")
                     .append("cancela y crea antes la cuenta con el mismo nombre.\n");
         }
-        resumen.append("\nSi ya importaste este fichero, repetirlo duplicará los movimientos.");
+        resumen.append("\nSe omiten las filas idénticas. Si ya importaste estos datos con una versión "
+                + "sin control de duplicados, cancela para evitar repetirlos.");
         var detalle = new TextArea(resumen.toString());
         detalle.setEditable(false);
         detalle.setWrapText(true);
@@ -68,7 +82,8 @@ final class ImportacionView {
         aviso.setHeaderText("Se han guardado los movimientos");
         aviso.setContentText("Gastos personales: " + lote.personales().size()
                 + "\nPagos en cuentas compartidas: " + lote.numeroPagos()
-                + "\nTotal del fichero: " + euros.format(lote.total()));
+                + "\nFilas repetidas omitidas: " + lote.omitidos()
+                + "\nTotal importado: " + euros.format(lote.total()));
         aviso.showAndWait();
     }
 }
