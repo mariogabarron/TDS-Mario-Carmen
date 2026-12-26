@@ -7,6 +7,10 @@
 | Dominio | `Gasto` valida el importe, la fecha y la categoría. `FiltroGastos` aplica los criterios de consulta. `Alerta` contiene el límite y el ámbito. `EvaluadorAlertas` calcula el gasto acumulado en las fechas que determina la estrategia de la alerta. |
 | Persistencia | Los contratos `RepositorioGastos`, `RepositorioCategorias` y `RepositorioAlertas` exponen operaciones con objetos de dominio. Sus implementaciones SQLite ejecutan SQL mediante JDBC. `BaseDatos` prepara el esquema y las conexiones. |
 
+## Responsabilidades del formulario (GRASP)
+
+`FormularioGastoView` conoce los campos y el gasto en edición. Como experto en esa información, convierte el importe escrito y devuelve los datos del formulario. `GastosViewController` coordina el alta o la modificación con `GestionGastos`, que aplica las reglas de negocio y gestiona la transacción. Esta separación mantiene la lógica de negocio independiente de JavaFX y permite cambiar los filtros sin perder lo que se estaba escribiendo.
+
 ## Registro e identidad
 
 `GestionGastos.registrarGasto` comprueba que la categoría esté registrada, construye el gasto y llama a `RepositorioGastos.agregar`. El gasto y la categoría tienen identificadores UUID que se conservan al leerlos de SQLite. La igualdad de categoría depende del identificador. Así, la categoría seleccionada en un filtro coincide con la que se recupera en una consulta posterior aunque sean dos objetos Java distintos.

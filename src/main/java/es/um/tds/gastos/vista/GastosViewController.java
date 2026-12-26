@@ -29,7 +29,7 @@ public class GastosViewController {
     private GraficosGastos graficos;
     private FiltrosGastosView filtros;
 
-    private Gasto gastoEnEdicion;
+    private FormularioGastoView formulario;
 
     private FiltroGastos filtroActivo =
         FiltroGastos.sinRestricciones();
@@ -105,6 +105,10 @@ public class GastosViewController {
             estadoFiltros
         );
 
+        formulario = new FormularioGastoView(
+            campoImporte, campoFecha, campoCategoria, modoFormulario, botonGuardar
+        );
+
         configurarComportamiento();
         actualizarTabla();
         prepararNuevoGasto();
@@ -176,83 +180,30 @@ public class GastosViewController {
 
     @FXML
     private void guardarGasto() {
-
-        try {
-            BigDecimal importe = new BigDecimal(
-                campoImporte.getText().strip().replace(',', '.')
-            );
-
-            if (gastoEnEdicion == null) {
-
-                gestion.registrarGasto(
-                    importe,
-                    campoFecha.getValue(),
-                    campoCategoria.getValue()
-                );
-
+        ejecutarAccion(() -> {
+            var datos = formulario.leer();
+            if (datos.original() == null) {
+                gestion.registrarGasto(datos.importe(), datos.fecha(), datos.categoria());
             } else {
-
-                gestion.modificarGasto(
-                    gastoEnEdicion,
-                    importe,
-                    campoFecha.getValue(),
-                    campoCategoria.getValue()
-                );
+                gestion.modificarGasto(datos.original(), datos.importe(), datos.fecha(), datos.categoria());
             }
-
             prepararNuevoGasto();
             actualizarTabla();
-
-        } catch (NumberFormatException e) {
-            mostrarError(
-                "Introduce un importe válido, por ejemplo 23,50."
-            );
-
-        } catch (IllegalArgumentException e) {
-            mostrarError(e.getMessage());
-
-        } catch (ErrorPersistenciaException e) {
-            logger.error("Error de persistencia al gestionar gastos", e);
-            mostrarError(e.getMessage());
-        }
+        });
     }
 
     @FXML
     private void cargarGastoSeleccionado() {
-
-        Gasto seleccionado =
-            tabla.getSelectionModel().getSelectedItem();
-
-        if (seleccionado == null) {
-            return;
+        Gasto seleccionado = tabla.getSelectionModel().getSelectedItem();
+        if (seleccionado != null) {
+            formulario.editar(seleccionado);
         }
-
-        gastoEnEdicion = seleccionado;
-
-        campoImporte.setText(
-            seleccionado.getImporte().toPlainString()
-        );
-
-        campoFecha.setValue(seleccionado.getFecha());
-        campoCategoria.setValue(seleccionado.getCategoria());
-
-        modoFormulario.setText("Editando gasto seleccionado");
-        botonGuardar.setText("Guardar cambios");
     }
 
     @FXML
     private void prepararNuevoGasto() {
-
-        gastoEnEdicion = null;
-
-        campoImporte.clear();
-        campoFecha.setValue(LocalDate.now());
-        campoCategoria.getSelectionModel().selectFirst();
-
+        formulario.nuevo();
         tabla.getSelectionModel().clearSelection();
-
-        modoFormulario.setText("Nuevo gasto");
-        botonGuardar.setText("Añadir gasto");
     }
 
     @FXML
@@ -277,19 +228,11 @@ public class GastosViewController {
             .isPresent();
 
         if (confirmado) {
-
-            try {
+            ejecutarAccion(() -> {
                 gestion.eliminarGasto(seleccionado);
                 prepararNuevoGasto();
                 actualizarTabla();
-
-            } catch (IllegalArgumentException e) {
-                mostrarError(e.getMessage());
-
-            } catch (ErrorPersistenciaException e) {
-                logger.error("Error de persistencia al gestionar gastos", e);
-                mostrarError(e.getMessage());
-            }
+            });
         }
     }
 
@@ -302,22 +245,11 @@ public class GastosViewController {
         dialogo.setHeaderText("Crear una categoría");
         dialogo.setContentText("Nombre:");
 
-        dialogo.showAndWait().ifPresent(nombre -> {
-
-            try {
-                Categoria nueva = gestion.crearCategoria(nombre);
-
-                actualizarCategorias();
-                campoCategoria.setValue(nueva);
-
-            } catch (IllegalArgumentException e) {
-                mostrarError(e.getMessage());
-
-            } catch (ErrorPersistenciaException e) {
-                logger.error("Error de persistencia al gestionar gastos", e);
-                mostrarError(e.getMessage());
-            }
-        });
+        dialogo.showAndWait().ifPresent(nombre -> ejecutarAccion(() -> {
+            Categoria nueva = gestion.crearCategoria(nombre);
+            actualizarCategorias();
+            formulario.seleccionarCategoria(nueva);
+        }));
     }
 
     private void refrescarSelectores() {
@@ -330,40 +262,35 @@ public class GastosViewController {
 
     private void actualizarCategorias() {
         List<Categoria> categorias = gestion.getCategorias();
-        if (SelectorCategorias.actualizar(campoCategoria, categorias)) {
+        if (formulario.actualizarCategorias(categorias)) {
             filtros.actualizarCategorias(categorias);
         }
     }
 
     @FXML
     private void aplicarFiltros() {
-
-        try {
+        ejecutarAccion(() -> {
             filtroActivo = filtros.leerFiltro();
-
-            prepararNuevoGasto();
             actualizarTabla();
-
-        } catch (IllegalArgumentException e) {
-            mostrarError(e.getMessage());
-
-        } catch (ErrorPersistenciaException e) {
-            logger.error("Error de persistencia al gestionar gastos", e);
-            mostrarError(e.getMessage());
-        }
+        });
     }
 
     @FXML
     private void limpiarFiltros() {
-        try {
+        ejecutarAccion(() -> {
             filtros.limpiar();
             filtroActivo = FiltroGastos.sinRestricciones();
-
-            prepararNuevoGasto();
             actualizarTabla();
+        });
+    }
 
+    private void ejecutarAccion(Runnable accion) {
+        try {
+            accion.run();
+        } catch (IllegalArgumentException e) {
+            mostrarError(e.getMessage());
         } catch (ErrorPersistenciaException e) {
-            logger.error("Error al limpiar los filtros", e);
+            logger.error("Error de persistencia al gestionar gastos", e);
             mostrarError(e.getMessage());
         }
     }
