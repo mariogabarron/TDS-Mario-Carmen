@@ -14,12 +14,13 @@ public class ConfiguracionMemoria extends Configuracion {
 
         AlmacenMemoria almacen = new AlmacenMemoria();
 
-        this.cuentas = new GestionCuentas(new CuentasMemoria());
+        var cuentasMemoria = new CuentasMemoria();
+        this.cuentas = new GestionCuentas(cuentasMemoria);
         this.gestion = new GestionGastos(
             almacen.getRepositorioGastos(),
             almacen.getRepositorioCategorias(),
             almacen.getRepositorioAlertas(),
-            almacen
+            operacion -> almacen.ejecutar(() -> cuentasMemoria.ejecutar(operacion))
         );
     }
 

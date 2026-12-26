@@ -4,9 +4,25 @@ import es.um.tds.gastos.modelo.CuentaCompartida;
 import es.um.tds.gastos.modelo.PagoCompartido;
 import java.util.*;
 
-public final class CuentasMemoria implements RepositorioCuentas {
+public final class CuentasMemoria implements RepositorioCuentas, GestorTransacciones {
     private final Map<UUID, CuentaCompartida> cuentas = new LinkedHashMap<>();
     private final Map<UUID, List<PagoCompartido>> pagos = new HashMap<>();
+
+    @Override
+    public synchronized void ejecutar(Runnable operacion) {
+        var originales = new LinkedHashMap<>(cuentas);
+        Map<UUID, List<PagoCompartido>> copia = new HashMap<>();
+        pagos.forEach((id, lista) -> copia.put(id, new ArrayList<>(lista)));
+        try {
+            operacion.run();
+        } catch (RuntimeException | Error e) {
+            cuentas.clear();
+            cuentas.putAll(originales);
+            pagos.clear();
+            pagos.putAll(copia);
+            throw e;
+        }
+    }
 
     public synchronized void agregar(CuentaCompartida cuenta) {
         if (cuentas.putIfAbsent(cuenta.id(), cuenta) != null) {

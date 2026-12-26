@@ -5,6 +5,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.HashSet;
 import java.util.Properties;
 
 import es.um.tds.gastos.modelo.Categoria;
@@ -144,6 +145,13 @@ public final class BaseDatos implements GestorTransacciones {
             sentencia.execute(cuentas);
             sentencia.execute(integrantes);
             sentencia.execute(pagos);
+            // Las bases anteriores solo guardaban pagador e importe.
+            var nombres = new HashSet<String>();
+            try (var columnas = sentencia.executeQuery("PRAGMA table_info(pagos)")) {
+                while (columnas.next()) nombres.add(columnas.getString("name"));
+            }
+            if (!nombres.contains("fecha")) sentencia.execute("ALTER TABLE pagos ADD COLUMN fecha TEXT");
+            if (!nombres.contains("categoria")) sentencia.execute("ALTER TABLE pagos ADD COLUMN categoria TEXT");
 
             if (nueva) {
                 CategoriasSQLite.insertar(

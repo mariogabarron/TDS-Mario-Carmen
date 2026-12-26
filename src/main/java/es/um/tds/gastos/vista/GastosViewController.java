@@ -1,6 +1,9 @@
 package es.um.tds.gastos.vista;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.math.BigDecimal;
+import es.um.tds.gastos.controlador.LoteImportacion;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.util.List;
@@ -124,6 +127,46 @@ public class GastosViewController {
                     tabla.getSelectionModel().clearSelection();
                 }
             });
+    }
+
+    @FXML
+    private void importarGastos() {
+        var vista = new ImportacionView(tabla.getScene().getWindow());
+        var fichero = vista.elegirFichero();
+        if (fichero != null) importarFichero(fichero.toPath(), vista);
+    }
+
+    void importarFichero(Path fichero, ImportacionView vista) {
+        LoteImportacion lote;
+        try {
+            var importador = Configuracion.getInstancia().getImportador(fichero);
+            lote = importador.preparar(fichero);
+            if (!vista.confirmar(lote)) return;
+            importador.confirmar(lote);
+        } catch (IOException e) {
+            logger.error("Error de lectura durante la importación", e);
+            mostrarError("No se pudo leer el fichero. Comprueba que sea texto UTF-8.");
+            return;
+        } catch (IllegalArgumentException e) {
+            mostrarError(e.getMessage());
+            return;
+        } catch (ErrorPersistenciaException e) {
+            logger.error("Error al importar los movimientos", e);
+            mostrarError(e.getMessage());
+            return;
+        }
+
+        try {
+            actualizarCategorias();
+            filtros.limpiar();
+            filtroActivo = FiltroGastos.sinRestricciones();
+            prepararNuevoGasto();
+            actualizarTabla();
+            vista.mostrarResultado(lote);
+        } catch (ErrorPersistenciaException e) {
+            logger.error("Error al refrescar la vista tras importar", e);
+            mostrarError("Los datos ya se guardaron. Vuelve a abrir la aplicación sin repetir la importación.");
+        }
     }
 
     @FXML

@@ -16,8 +16,12 @@ public final class GestionCuentas {
 
     public CuentaCompartida crearCuenta(String nombre, Reparto reparto, Map<String, BigDecimal> integrantes) {
         var cuenta = new CuentaCompartida(UUID.randomUUID(), nombre, reparto, integrantes);
-        cuentas.agregar(cuenta);
+        agregarCuenta(cuenta);
         return cuenta;
+    }
+
+    void agregarCuenta(CuentaCompartida cuenta) {
+        cuentas.agregar(cuenta);
     }
 
     public List<CuentaCompartida> listar() {
@@ -25,8 +29,12 @@ public final class GestionCuentas {
     }
 
     public void registrarPago(CuentaCompartida cuenta, String persona, BigDecimal importe) {
-        cuenta.comprobarPagador(persona);
-        cuentas.guardarPago(cuenta.id(), new PagoCompartido(persona, importe));
+        registrarPago(cuenta, new PagoCompartido(persona, importe));
+    }
+
+    void registrarPago(CuentaCompartida cuenta, PagoCompartido pago) {
+        cuenta.comprobarPagador(pago.pagador());
+        cuentas.guardarPago(cuenta.id(), pago);
     }
 
     public Map<String, BigDecimal> saldos(CuentaCompartida cuenta) {

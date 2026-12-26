@@ -1,0 +1,92 @@
+package es.um.tds.gastos.controlador;
+
+import es.um.tds.gastos.importacion.LectorMovimientos;
+import es.um.tds.gastos.importacion.Movimiento;
+import es.um.tds.gastos.modelo.*;
+
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.nio.file.Path;
+import java.util.*;
+import java.util.stream.Collectors;
+
+public abstract class Importador {
+    private final GestionGastos gastos;
+    private final GestionCuentas cuentas;
+
+    protected Importador(GestionGastos gastos, GestionCuentas cuentas) {
+        this.gastos = gastos;
+        this.cuentas = cuentas;
+    }
+
+    // Método Factoría. Cada subclase decide qué lector se instancia.
+    protected abstract LectorMovimientos crearLector();
+
+    public final LoteImportacion preparar(Path fichero) throws IOException {
+        var movimientos = crearLector().leer(fichero);
+        if (movimientos.isEmpty()) {
+            throw new IllegalArgumentException("El fichero no contiene movimientos.");
+        }
+        var compartidos = movimientos.stream()
+                .filter(m -> !m.esPersonal())
+                .collect(Collectors.groupingBy(m -> clave(m.cuenta()),
+                        LinkedHashMap::new, Collectors.toList()));
+
+        var existentes = cuentas.listar();
+        var grupos = new ArrayList<LoteImportacion.Grupo>();
+        for (var filas : compartidos.values()) {
+            String nombre = filas.getFirst().cuenta();
+            var coincidencias = existentes.stream()
+                    .filter(c -> clave(c.nombre()).equals(clave(nombre))).toList();
+            if (coincidencias.size() > 1) {
+                throw new IllegalArgumentException("Hay varias cuentas llamadas «" + nombre
+                        + "». No se puede determinar el destino de los pagos.");
+            }
+            boolean nueva = coincidencias.isEmpty();
+            CuentaCompartida cuenta;
+            if (nueva) {
+                var pesos = new LinkedHashMap<String, BigDecimal>();
+                filas.forEach(m -> pesos.put(m.pagador(), BigDecimal.ONE));
+                cuenta = new CuentaCompartida(UUID.randomUUID(), nombre, Reparto.EQUITATIVO, pesos);
+            } else {
+                cuenta = coincidencias.getFirst();
+                for (Movimiento fila : filas) {
+                    if (!cuenta.integrantes().containsKey(fila.pagador())) {
+                        throw new IllegalArgumentException("Fila " + fila.fila() + ": "
+                                + fila.pagador() + " no pertenece a la cuenta «" + nombre + "».");
+                    }
+                }
+            }
+            grupos.add(new LoteImportacion.Grupo(cuenta, nueva, filas));
+        }
+        var personales = movimientos.stream().filter(Movimiento::esPersonal)
+                .sorted(Comparator.comparing(Movimiento::fecha)).toList();
+        return new LoteImportacion(personales, grupos);
+    }
+
+    public final void confirmar(LoteImportacion lote) {
+        // La vista confirma exactamente los datos revisados, sin volver a abrir el fichero.
+        gastos.importarLote(() -> {
+            for (var grupo : lote.grupos()) {
+                if (grupo.nueva()) cuentas.agregarCuenta(grupo.cuenta());
+                for (Movimiento m : grupo.pagos()) {
+                    cuentas.registrarPago(grupo.cuenta(),
+                            new PagoCompartido(m.pagador(), m.importe(), m.fecha(), m.categoria()));
+                }
+            }
+            var categorias = new HashMap<String, Categoria>();
+            gastos.getCategorias().forEach(c -> categorias.put(clave(c.getNombre()), c));
+            var apuntes = new ArrayList<Gasto>();
+            for (Movimiento m : lote.personales()) {
+                Categoria categoria = categorias.computeIfAbsent(clave(m.categoria()),
+                        nombre -> gastos.crearCategoria(m.categoria()));
+                apuntes.add(new Gasto(m.importe(), m.fecha(), categoria));
+            }
+            return apuntes;
+        });
+    }
+
+    private static String clave(String nombre) {
+        return nombre.strip().toUpperCase(Locale.ROOT);
+    }
+}

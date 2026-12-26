@@ -6,6 +6,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -140,12 +141,14 @@ public final class CuentasSQLite implements RepositorioCuentas {
     // JDBC, diap. 8. Guardamos el pago de una persona de la cuenta.
     @Override
     public void guardarPago(UUID cuenta, PagoCompartido pago) {
-        String sql = "INSERT INTO pagos (cuenta_id, pagador, importe) VALUES (?, ?, ?)";
+        String sql = "INSERT INTO pagos (cuenta_id, pagador, importe, fecha, categoria) VALUES (?, ?, ?, ?, ?)";
         Connection conexion = baseDatos.abrirConexion();
         try (PreparedStatement insercion = conexion.prepareStatement(sql)) {
             insercion.setString(1, cuenta.toString());
             insercion.setString(2, pago.pagador());
             insercion.setString(3, pago.importe().toPlainString());
+            insercion.setString(4, pago.fecha() == null ? null : pago.fecha().toString());
+            insercion.setString(5, pago.categoria());
             insercion.executeUpdate();
         } catch (SQLException e) {
             throw new ErrorPersistenciaException("Error al guardar el pago.", e);
@@ -157,7 +160,7 @@ public final class CuentasSQLite implements RepositorioCuentas {
     // JDBC, diap. 8 y 10. Filtramos por cuenta y leemos las filas con next().
     @Override
     public List<PagoCompartido> pagos(UUID cuenta) {
-        String sql = "SELECT pagador, importe FROM pagos WHERE cuenta_id = ? ORDER BY id";
+        String sql = "SELECT pagador, importe, fecha, categoria FROM pagos WHERE cuenta_id = ? ORDER BY id";
         List<PagoCompartido> pagos = new ArrayList<>();
         Connection conexion = baseDatos.abrirConexion();
         try (PreparedStatement sentencia = conexion.prepareStatement(sql)) {
@@ -166,7 +169,9 @@ public final class CuentasSQLite implements RepositorioCuentas {
                 while (filas.next()) {
                     String pagador = filas.getString("pagador");
                     BigDecimal importe = new BigDecimal(filas.getString("importe"));
-                    pagos.add(new PagoCompartido(pagador, importe));
+                    String fecha = filas.getString("fecha");
+                    pagos.add(new PagoCompartido(pagador, importe,
+                            fecha == null ? null : LocalDate.parse(fecha), filas.getString("categoria")));
                 }
             }
             return pagos;

@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 import es.um.tds.gastos.modelo.Alerta;
 import es.um.tds.gastos.modelo.Notificacion;
 import es.um.tds.gastos.modelo.PeriodoAlerta;
@@ -97,21 +98,27 @@ public class GestionGastos {
         return alertas.historial();
     }
 
-	public void importarGastos(List<Gasto> importados) {
-	    List<Gasto> lote = List.copyOf(importados);
+    public void importarGastos(List<Gasto> importados) {
+        List<Gasto> lote = List.copyOf(importados);
+        importarLote(() -> lote);
+    }
 
-	    // BLOQUE 2. Una sola lista para todos los gastos de la importación.
-	    List<Notificacion> nuevas = new ArrayList<>();
-	    transacciones.ejecutar(() -> {
-	        for (Gasto gasto : lote) {
-	            gastos.agregar(gasto);
-	            evaluarAlertas(gasto, null, nuevas);
-	        }
-	    });
-
-	    // Si falla una fila, ejecutar() lanza una excepción y no llegamos aquí.
-	    notificarObservadores(nuevas);
-	}
+    // Cuentas, pagos, categorías, gastos y avisos forman una sola transacción.
+    void importarLote(Supplier<List<Gasto>> prepararGastos) {
+        List<Notificacion> nuevas = new ArrayList<>();
+        transacciones.ejecutar(() -> {
+            List<Gasto> lote = prepararGastos.get();
+            var configuradas = alertas.listar();
+            List<Gasto> registrados = new ArrayList<>();
+            if (!configuradas.isEmpty()) registrados.addAll(gastos.listar());
+            for (Gasto gasto : lote) {
+                gastos.agregar(gasto);
+                registrados.add(gasto);
+                evaluarAlertas(gasto, null, nuevas, registrados, configuradas);
+            }
+        });
+        notificarObservadores(nuevas);
+    }
 
     public List<Gasto> getGastos() {
         return gastos.listar();
@@ -244,9 +251,12 @@ public class GestionGastos {
     private void evaluarAlertas(Gasto actual, Gasto anterior,
                                 List<Notificacion> nuevas) {
 
-        List<Gasto> registrados = gastos.listar();
+        evaluarAlertas(actual, anterior, nuevas, gastos.listar(), alertas.listar());
+    }
 
-        for (Alerta alerta : alertas.listar()) {
+    private void evaluarAlertas(Gasto actual, Gasto anterior, List<Notificacion> nuevas,
+                                List<Gasto> registrados, List<Alerta> configuradas) {
+        for (Alerta alerta : configuradas) {
 
             evaluador.evaluar(
                 alerta, actual, anterior, registrados
