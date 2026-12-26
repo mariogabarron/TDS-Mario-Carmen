@@ -72,6 +72,14 @@
                 <configuration>
                     <mainClass>es.um.tds.gastos.App</mainClass>
                 </configuration>
+                <executions>
+                    <execution>
+                        <id>consola</id>
+                        <configuration>
+                            <mainClass>es.um.tds.gastos.consola.ConsolaGastos</mainClass>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>

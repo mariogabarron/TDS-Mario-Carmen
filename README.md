@@ -40,9 +40,18 @@ mvn clean javafx:run
 
 ### Interfaz de consola
 
+Esta ejecución de Maven arranca `ConsolaGastos` con las dependencias del proyecto. Introduce el número de una opción en el menú y pulsa Intro. Para salir, escribe `0`.
+
 ```bash
-mvn compile
-java -cp target/classes es.um.tds.gastos.consola.ConsolaGastos
+mvn clean javafx:run@consola
+```
+
+Ambas interfaces utilizan `gestion-gastos-tds.db` en la carpeta personal del usuario.
+
+### Pruebas
+
+```bash
+mvn clean test
 ```
 
 ## Documentación
@@ -57,23 +66,23 @@ java -cp target/classes es.um.tds.gastos.consola.ConsolaGastos
 | [Manual de usuario](docs/manual-de-usuario.md) | Explicación del manejo al usuario sobre la aplicación. |
 
 
-## Lo que queda por hacer
+## Seguimiento del proyecto
 
-### Cierre de la implementación actual
+### Gastos y alertas
 
-- [ ] Mostrar una notificación inmediata al superar el límite de una alerta.
+- [x] Mostrar una notificación inmediata al superar el límite de una alerta.
 - [ ] Ampliar las pruebas unitarias de gastos, categorías, filtros y validaciones.
 - [ ] Añadir pruebas de búsqueda por identificador y persistencia.
-- [ ] Reforzar las pruebas de rollback y consistencia transaccional.
-- [ ] Verificar el funcionamiento de JavaFX y la consola.
+- [ ] Comprobar que un lote fallido se revierte sin avisar a los observadores.
+- [ ] Repetir la verificación de JavaFX y la consola con la versión final.
 
-### Funcionalidades pendientes
+### Cuentas compartidas e importación
 
-- [ ] Implementar cuentas compartidas.
-- [ ] Implementar reparto equitativo y porcentual mediante el patrón Estrategia.
-- [ ] Implementar el cálculo y la consulta de saldos.
+- [x] Implementar cuentas compartidas.
+- [x] Implementar reparto equitativo y porcentual mediante el patrón Estrategia.
+- [x] Implementar el cálculo y la consulta de saldos.
 - [ ] Implementar la importación de ficheros mediante los patrones Adaptador y Método Factoría.
-- [ ] Añadir pruebas unitarias y de integración de las nuevas funcionalidades.
+- [ ] Probar el importador con el CSV de la asignatura, datos inválidos y reapertura de SQLite.
 
 ### Mejoras opcionales
 
@@ -84,5 +93,5 @@ java -cp target/classes es.um.tds.gastos.consola.ConsolaGastos
 
 ### Documentación y entrega
 
-- [ ] Actualizar la documentación (`docs`, README, diagramas y manual de usuario).
+- [ ] Documentar cuentas, avisos inmediatos e importación en las historias, el modelo, la arquitectura, los patrones y el manual.
 - [ ] Ejecutar todas las pruebas y verificar el funcionamiento desde una instalación limpia.

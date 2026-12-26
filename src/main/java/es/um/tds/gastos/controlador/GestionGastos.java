@@ -146,7 +146,6 @@ public class GestionGastos {
 	    comprobarCategoria(categoria);
 	    Gasto gasto = new Gasto(importe, fecha, categoria);
 
-	    // BLOQUE 2. Empezamos sin avisos para este gasto.
 	    List<Notificacion> nuevas = new ArrayList<>();
 	    transacciones.ejecutar(() -> {
 	        gastos.agregar(gasto);
@@ -154,7 +153,7 @@ public class GestionGastos {
 	        evaluarAlertas(gasto, null, nuevas);
 	    });
 
-	    // JDBC, diap. 9 y 25. En este proyecto ejecutar() hace el commit.
+	    // JDBC, diap. 9 y 25. 
 	    // Avisamos después para que la ventana solo muestre datos guardados.
 	    notificarObservadores(nuevas);
 	
@@ -240,7 +239,7 @@ public class GestionGastos {
             .toList();
     }
     
-    // BLOQUE 2. Conservamos el evaluador y las estrategias semanal y mensual.
+    // Conservamos el evaluador y las estrategias semanal y mensual.
     // La lista nos permite recordar qué avisos se han generado esta vez.
     private void evaluarAlertas(Gasto actual, Gasto anterior,
                                 List<Notificacion> nuevas) {
@@ -255,7 +254,7 @@ public class GestionGastos {
                 // Como antes, guardamos el aviso en el historial.
                 alertas.guardarNotificacion(alerta, notificacion);
 
-                // BLOQUE 2. También lo apuntamos para avisar al terminar.
+                // También lo apuntamos para avisar al terminar.
                 nuevas.add(notificacion);
             });
         }
