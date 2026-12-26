@@ -37,8 +37,15 @@ public class ConfigurarAlertasController {
         periodo.getItems().setAll(PeriodoAlerta.values());
         periodo.setValue(PeriodoAlerta.MENSUAL);
 
-        categoria.getItems().setAll(gestion.getCategorias());
-        categoria.getSelectionModel().selectFirst();
+        SelectorCategorias.actualizar(categoria, gestion.getCategorias());
+        SelectorCategorias.configurar(categoria, () -> {
+            try {
+                SelectorCategorias.actualizar(categoria, gestion.getCategorias());
+            } catch (ErrorPersistenciaException e) {
+                logger.error("Error al actualizar las categorías de alerta", e);
+                mensaje.setText(e.getMessage());
+            }
+        });
 
         categoria.disableProperty().bind(
             todas.selectedProperty()

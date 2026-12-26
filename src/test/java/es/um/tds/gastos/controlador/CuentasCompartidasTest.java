@@ -46,6 +46,20 @@ class CuentasCompartidasTest {
         comprobar(gestion, cuenta, "18.00", "-9.00", "-9.00");
     }
 
+    @Test void nombresUnicosYPersonalReservado(@TempDir Path carpeta) {
+        var sqlite = new ConfiguracionSQLite(carpeta.resolve("cuentas.db")).getGestionCuentas();
+        for (var servicio : List.of(gestion, sqlite)) {
+            var piso = servicio.crearCuenta(" Piso ", Reparto.EQUITATIVO, grupo());
+            assertEquals("Piso", piso.nombre());
+            servicio.crearCuenta("León", Reparto.EQUITATIVO, grupo());
+            for (String nombre : List.of("Piso", " PISO ", "LEÓN", "Personal", " personal ")) {
+                assertThrows(IllegalArgumentException.class,
+                    () -> servicio.crearCuenta(nombre, Reparto.PORCENTUAL, grupo()));
+            }
+            assertEquals(2, servicio.listar().size());
+        }
+    }
+
     @Test void rechazaPorcentajesInvalidos() {
         var nombres = grupo();
         for (String valor : List.of("39", "41", "-1")) {

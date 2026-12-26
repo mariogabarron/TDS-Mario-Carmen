@@ -41,15 +41,16 @@ public abstract class Importador {
         var movimientos = nuevos.values();
         var compartidos = movimientos.stream()
                 .filter(m -> !m.esPersonal())
-                .collect(Collectors.groupingBy(m -> clave(m.cuenta()),
+                .collect(Collectors.groupingBy(m -> CuentaCompartida.claveNombre(m.cuenta()),
                         LinkedHashMap::new, Collectors.toList()));
 
         var existentes = cuentas.listar();
         var grupos = new ArrayList<LoteImportacion.Grupo>();
-        for (var filas : compartidos.values()) {
+        for (var grupo : compartidos.entrySet()) {
+            var filas = grupo.getValue();
             String nombre = filas.getFirst().cuenta();
             var coincidencias = existentes.stream()
-                    .filter(c -> clave(c.nombre()).equals(clave(nombre))).toList();
+                    .filter(c -> CuentaCompartida.claveNombre(c.nombre()).equals(grupo.getKey())).toList();
             if (coincidencias.size() > 1) {
                 throw new IllegalArgumentException("Hay varias cuentas llamadas «" + nombre
                         + "». No se puede determinar el destino de los pagos.");

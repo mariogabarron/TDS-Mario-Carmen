@@ -106,12 +106,14 @@ public class GastosViewController {
         );
 
         configurarComportamiento();
-        actualizarCategorias();
-        prepararNuevoGasto();
         actualizarTabla();
+        prepararNuevoGasto();
     }
 
     private void configurarComportamiento() {
+
+        SelectorCategorias.configurar(campoCategoria, this::refrescarSelectores);
+        menuCategoriasFiltro.setOnShowing(evento -> refrescarSelectores());
 
         botonEditar.disableProperty().bind(
             tabla.getSelectionModel()
@@ -161,7 +163,6 @@ public class GastosViewController {
         }
 
         try {
-            actualizarCategorias();
             filtros.limpiar();
             filtroActivo = FiltroGastos.sinRestricciones();
             prepararNuevoGasto();
@@ -319,12 +320,19 @@ public class GastosViewController {
         });
     }
 
+    private void refrescarSelectores() {
+        try {
+            actualizarCategorias();
+        } catch (ErrorPersistenciaException e) {
+            logger.error("Error al actualizar las categorías", e);
+        }
+    }
+
     private void actualizarCategorias() {
-
         List<Categoria> categorias = gestion.getCategorias();
-
-        campoCategoria.getItems().setAll(categorias);
-        filtros.actualizarCategorias(categorias);
+        if (SelectorCategorias.actualizar(campoCategoria, categorias)) {
+            filtros.actualizarCategorias(categorias);
+        }
     }
 
     @FXML
@@ -362,6 +370,7 @@ public class GastosViewController {
 
     private void actualizarTabla() {
 
+        actualizarCategorias();
         List<Gasto> gastos =
             gestion.filtrarGastos(filtroActivo);
 

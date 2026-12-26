@@ -194,13 +194,54 @@ class ImportacionTest {
 
     @Test
     void rechazaCuentaAmbiguaAntesDeRegistrarPagos() throws Exception {
-        var config = new ConfiguracionMemoria();
-        for (String nombre : List.of("Piso", "PISO")) {
-            config.getGestionCuentas().crearCuenta(nombre, Reparto.EQUITATIVO,
-                    Map.of("Ana", BigDecimal.ONE, "Luis", BigDecimal.ONE));
+        Path db = carpeta.resolve("cuentas-antiguas.db");
+        try (var con = DriverManager.getConnection("jdbc:sqlite:" + db);
+             var orden = con.createStatement()) {
+            orden.execute("CREATE TABLE cuentas (id TEXT PRIMARY KEY, nombre TEXT NOT NULL, reparto TEXT NOT NULL)");
+            orden.execute("CREATE TABLE integrantes (cuenta_id TEXT, nombre TEXT, peso TEXT, posicion INTEGER, "
+                    + "PRIMARY KEY (cuenta_id, nombre))");
+            orden.execute("""
+                INSERT INTO cuentas VALUES
+                ('00000000-0000-0000-0000-000000000001', 'Piso', 'EQUITATIVO'),
+                ('00000000-0000-0000-0000-000000000002', 'PISO', 'EQUITATIVO'),
+                ('00000000-0000-0000-0000-000000000003', 'Personal', 'EQUITATIVO')
+                """);
+            orden.execute("INSERT INTO integrantes SELECT id, 'Ana', '1', 0 FROM cuentas");
         }
+        var config = new ConfiguracionSQLite(db);
+        var cuentas = config.getGestionCuentas();
+        assertEquals(3, cuentas.listar().size());
+        assertThrows(IllegalArgumentException.class,
+                () -> cuentas.crearCuenta(" piso ", Reparto.EQUITATIVO, Map.of("Ana", BigDecimal.ONE)));
         var error = assertThrows(IllegalArgumentException.class, () -> importar(config, csv(PAGO)));
         assertTrue(error.getMessage().contains("varias cuentas"));
+        var repo = new CuentasSQLite(new BaseDatos(db));
+        assertEquals(3, repo.listar().size());
+        for (var cuenta : repo.listar()) assertTrue(repo.pagos(cuenta.id()).isEmpty());
+    }
+
+    @Test
+    void cuentaCreadaDespuesDeLaVistaPreviaSeReutilizaAlReintentar() throws Exception {
+        Path db = carpeta.resolve("dos-ventanas.db");
+        var primera = new ConfiguracionSQLite(db);
+        var segunda = new ConfiguracionSQLite(db);
+        var fichero = csv(PERSONAL + PAGO);
+        var lector = primera.getImportador(fichero);
+        var pendiente = lector.preparar(fichero);
+        var piso = segunda.getGestionCuentas().crearCuenta(" PISO ", Reparto.EQUITATIVO,
+                Map.of("Ana", BigDecimal.ONE, "Luis", BigDecimal.ONE));
+
+        assertThrows(IllegalArgumentException.class, () -> lector.confirmar(pendiente));
+        assertTrue(primera.getGestionGastos().getGastos().isEmpty());
+        var actualizado = lector.preparar(fichero);
+        assertEquals(0, actualizado.omitidos());
+        assertFalse(actualizado.grupos().getFirst().nueva());
+        assertEquals(piso.id(), actualizado.grupos().getFirst().cuenta().id());
+        lector.confirmar(actualizado);
+        var repo = new CuentasSQLite(new BaseDatos(db));
+        assertEquals(1, repo.listar().size());
+        assertEquals(1, repo.pagos(piso.id()).size());
+        assertEquals(1, primera.getGestionGastos().getGastos().size());
     }
 
     @Test

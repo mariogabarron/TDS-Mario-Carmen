@@ -58,17 +58,21 @@ public class FiltrosGastosView {
 
     public void actualizarCategorias(List<Categoria> categorias) {
 
+        Set<Categoria> seleccionadas = categoriasSeleccionadas();
+        opcionesCategorias.clear();
         for (Categoria categoria : categorias) {
-
-            if (!opcionesCategorias.containsKey(categoria)) {
-
-                CheckMenuItem opcion =
-                    new CheckMenuItem(categoria.getNombre());
-
-                opcionesCategorias.put(categoria, opcion);
-                menuCategorias.getItems().add(opcion);
-            }
+            CheckMenuItem opcion = new CheckMenuItem(categoria.getNombre());
+            opcion.setSelected(seleccionadas.contains(categoria));
+            opcionesCategorias.put(categoria, opcion);
         }
+        menuCategorias.getItems().setAll(opcionesCategorias.values());
+    }
+
+    private Set<Categoria> categoriasSeleccionadas() {
+        return opcionesCategorias.entrySet().stream()
+            .filter(entrada -> entrada.getValue().isSelected())
+            .map(Map.Entry::getKey)
+            .collect(Collectors.toSet());
     }
 
     public FiltroGastos leerFiltro() {
@@ -78,11 +82,7 @@ public class FiltrosGastosView {
             .map(Map.Entry::getKey)
             .collect(Collectors.toSet());
 
-        Set<Categoria> categorias =
-            opcionesCategorias.entrySet().stream()
-                .filter(entrada -> entrada.getValue().isSelected())
-                .map(Map.Entry::getKey)
-                .collect(Collectors.toSet());
+        Set<Categoria> categorias = categoriasSeleccionadas();
 
         FiltroGastos filtro = new FiltroGastos(
             meses,

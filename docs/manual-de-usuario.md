@@ -26,7 +26,7 @@ Al superar el límite, JavaFX muestra el aviso en cuanto se guarda la operación
 
 ## Repartir un gasto
 
-1. Abre **Cuentas compartidas** y selecciona **Nueva cuenta**. Escribe el nombre de la cuenta.
+1. Abre **Cuentas compartidas** y selecciona **Nueva cuenta**. Elige un nombre distinto para cada cuenta. Se ignoran las mayúsculas y los espacios al principio y al final. El nombre **Personal** está reservado para los gastos personales.
 2. Para dividir a partes iguales, añade a cada integrante con **Añadir**. Para un reparto distinto, marca antes **Reparto por porcentajes** e indica el porcentaje de cada persona. Deben sumar el 100 %.
 3. Revisa la lista antes de pulsar **Crear cuenta**. Los integrantes quedan fijados.
 4. En **Pagos y saldos**, selecciona la cuenta, el pagador y el importe. Pulsa **Registrar pago**.
@@ -41,13 +41,15 @@ Pulsa **Importar gastos…** y elige un CSV separado por comas o un TSV separado
 
 Con el [fichero de ejemplo](../src/test/resources/tds-ejemplo-datos-gastos.csv) y una base vacía, el resultado es el siguiente.
 
-| Cuenta | Movimientos | Importe | Dónde consultarlos |
+| Cuenta | Movimientos | Importe | Dónde comprobar el recuento y el importe |
 |---|---:|---:|---|
-| Personal | 11 | 119,68 € | Tabla de gastos sin filtros |
-| Compartida 1 | 9 | 158,80 € | Pagos y saldos |
-| Compartida 2 | 9 | 132,28 € | Pagos y saldos |
+| Personal | 11 | 119,68 € | Vista previa o tabla de gastos sin filtros tras importar |
+| Compartida 1 | 9 | 158,80 € | Vista previa antes de confirmar |
+| Compartida 2 | 9 | 132,28 € | Vista previa antes de confirmar |
 
-La aplicación crea cada cuenta compartida nueva con los pagadores del fichero y reparto equitativo. Si falta alguien que no ha pagado o quieres usar porcentajes, cancela y crea antes la cuenta con el mismo nombre. Una cuenta existente conserva su reparto. Si varias coinciden o el pagador no pertenece a la cuenta, la importación se interrumpe.
+Tras la importación, **Cuentas compartidas → Pagos y saldos** permite registrar pagos y consultar cuánto debe aportar o recibir cada integrante. El número de pagos y el importe total por cuenta solo aparecen en la vista previa de la importación.
+
+La aplicación crea cada cuenta compartida nueva con los pagadores del fichero y reparto equitativo. Si falta alguien que no ha pagado o quieres usar porcentajes, cancela y crea antes la cuenta con el mismo nombre. Una cuenta existente conserva su reparto. Si en una base antigua coinciden varias cuentas o el pagador no pertenece a la cuenta, la importación se interrumpe.
 
 ### Cómo se reconocen los duplicados
 
@@ -63,4 +65,4 @@ Incluye las columnas `Date`, `Account`, `Category`, `Subcategory`, `Payer`, `Amo
 
 ## Usar la consola
 
-Ejecuta `mvn clean javafx:run@consola` desde la carpeta del proyecto y escribe el número de la opción. Utiliza **1** para consultar los gastos, **2** para dar de alta, **3** para modificar y **4** para eliminar. Las opciones **5** y **6** permiten listar y crear categorías. La opción **0** cierra la consola. La ventana JavaFX puede consultar los gastos guardados desde este menú.
+Ejecuta `mvn clean javafx:run@consola` desde la carpeta del proyecto y escribe el número de la opción. Utiliza **1** para consultar los gastos, **2** para dar de alta, **3** para modificar y **4** para eliminar. Las opciones **5** y **6** permiten listar y crear categorías. La opción **0** cierra la consola. En JavaFX, las categorías creadas desde la consola aparecen al volver a la ventana o desplegar el selector. Pulsa **Aplicar filtros** o **Limpiar filtros** para consultar los gastos guardados desde la consola.

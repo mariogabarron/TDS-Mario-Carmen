@@ -6,9 +6,11 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Properties;
 
 import es.um.tds.gastos.modelo.Categoria;
+import es.um.tds.gastos.modelo.CuentaCompartida;
 
 
 public final class BaseDatos implements GestorTransacciones {
@@ -108,7 +110,8 @@ public final class BaseDatos implements GestorTransacciones {
             CREATE TABLE IF NOT EXISTS cuentas (
                 id TEXT PRIMARY KEY NOT NULL,
                 nombre TEXT NOT NULL,
-                reparto TEXT NOT NULL
+                reparto TEXT NOT NULL,
+                clave TEXT NOT NULL
             )""";
 
         String integrantes = """
@@ -143,6 +146,8 @@ public final class BaseDatos implements GestorTransacciones {
             sentencia.execute(alertas);
             sentencia.execute(notificaciones);
             sentencia.execute(cuentas);
+            prepararNombresCuentas(conexion);
+            sentencia.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_cuentas_clave ON cuentas(clave)");
             sentencia.execute(integrantes);
             sentencia.execute(pagos);
             sentencia.execute("""
@@ -189,6 +194,33 @@ public final class BaseDatos implements GestorTransacciones {
         } catch (SQLException e) {
             throw new ErrorPersistenciaException(
                 "Error al preparar la base de datos.", e);
+        }
+    }
+
+    private void prepararNombresCuentas(Connection conexion) throws SQLException {
+        try (Statement sentencia = conexion.createStatement()) {
+            try (var columnas = sentencia.executeQuery("PRAGMA table_info(cuentas)")) {
+                while (columnas.next()) {
+                    if ("clave".equals(columnas.getString("name"))) return;
+                }
+            }
+
+            sentencia.execute("ALTER TABLE cuentas ADD COLUMN clave TEXT");
+            var primeraCuentaPorNombre = new LinkedHashMap<String, String>();
+            try (var filas = sentencia.executeQuery("SELECT id, nombre FROM cuentas ORDER BY rowid")) {
+                while (filas.next()) {
+                    String clave = CuentaCompartida.claveNombre(filas.getString("nombre"));
+                    primeraCuentaPorNombre.putIfAbsent(clave, filas.getString("id"));
+                }
+            }
+            try (var actualizar = conexion.prepareStatement("UPDATE cuentas SET clave = ? WHERE id = ?")) {
+                for (var entrada : primeraCuentaPorNombre.entrySet()) {
+                    actualizar.setString(1, entrada.getKey());
+                    actualizar.setString(2, entrada.getValue());
+                    actualizar.addBatch();
+                }
+                actualizar.executeBatch();
+            }
         }
     }
 

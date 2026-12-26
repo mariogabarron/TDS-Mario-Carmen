@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -45,6 +46,21 @@ public final class CuentaCompartida {
     public String nombre() { return nombre; }
     public Reparto reparto() { return reparto; }
     public Map<String, BigDecimal> integrantes() { return integrantes; }
+
+    public static String claveNombre(String nombre) {
+        return nombre.strip().toUpperCase(Locale.ROOT);
+    }
+
+    public static boolean esNombrePersonal(String nombre) {
+        return claveNombre(nombre).equals("PERSONAL");
+    }
+
+    public String claveParaAlta() {
+        if (esNombrePersonal(nombre)) {
+            throw new IllegalArgumentException("El nombre «Personal» está reservado para los gastos personales.");
+        }
+        return claveNombre(nombre);
+    }
 
     public void comprobarPagador(String persona) {
         if (!integrantes.containsKey(persona)) {

@@ -83,11 +83,15 @@ public final class CuentasSQLite implements RepositorioCuentas {
     // JDBC, diap. 25. La cuenta equivale a la compra y sus integrantes a los ítems.
     @Override
     public void agregar(CuentaCompartida cuenta) {
+        String clave = cuenta.claveParaAlta();
         if (listar().stream().anyMatch(c -> c.id().equals(cuenta.id()))) {
             throw new IllegalArgumentException("La cuenta ya existe.");
         }
 
-        String sql = "INSERT INTO cuentas (id, nombre, reparto) VALUES (?, ?, ?)";
+        String sql = """
+            INSERT INTO cuentas (id, nombre, reparto, clave) VALUES (?, ?, ?, ?)
+            ON CONFLICT(clave) DO NOTHING
+            """;
         // Si el controlador ha iniciado una transacción, él decide cuándo confirmar.
         boolean transaccionPropia = !baseDatos.hayTransaccion();
         Connection conexion = baseDatos.abrirConexion();
@@ -98,7 +102,11 @@ public final class CuentasSQLite implements RepositorioCuentas {
             insercion.setString(1, cuenta.id().toString());
             insercion.setString(2, cuenta.nombre());
             insercion.setString(3, cuenta.reparto().name());
-            insercion.executeUpdate();
+            insercion.setString(4, clave);
+            if (insercion.executeUpdate() == 0) {
+                cuentas = null;
+                throw new IllegalArgumentException("Ya existe una cuenta con ese nombre.");
+            }
             insertarIntegrantes(conexion, cuenta);
             if (transaccionPropia) {
                 conexion.commit();

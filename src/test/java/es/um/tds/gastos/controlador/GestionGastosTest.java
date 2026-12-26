@@ -92,6 +92,27 @@ class GestionGastosTest {
     }
 
     @Test
+    void buscarPorIdNoLeeLosDemasGastos() throws Exception {
+        var db = directorio.resolve("consulta.db");
+        var base = new BaseDatos(db);
+        var repo = new GastosSQLite(base);
+        var categoria = new CategoriasSQLite(base).listar().getFirst();
+        var gasto = new Gasto(BigDecimal.ONE, LocalDate.of(2026, 7, 1), categoria);
+        try (var conexion = java.sql.DriverManager.getConnection("jdbc:sqlite:" + db);
+             var orden = conexion.prepareStatement(
+                     "INSERT INTO gastos (id, importe, fecha, categoria_id) VALUES (?, '3.50', 'sin fecha', ?)")) {
+            orden.setString(1, java.util.UUID.randomUUID().toString());
+            orden.setString(2, categoria.getId().toString());
+            orden.executeUpdate();
+        }
+        base.ejecutar(() -> {
+            repo.agregar(gasto);
+            assertEquals(gasto.getId(), repo.buscarPorId(gasto.getId()).orElseThrow().getId());
+            assertTrue(repo.buscarPorId(java.util.UUID.randomUUID()).isEmpty());
+        });
+    }
+
+    @Test
     void buscarPorIdTrasEditarReabrirYBorrar() {
         var db = directorio.resolve("identidad.db");
         var gestion = new ConfiguracionSQLite(db).getGestionGastos();

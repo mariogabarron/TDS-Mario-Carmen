@@ -25,6 +25,10 @@ public final class CuentasMemoria implements RepositorioCuentas, GestorTransacci
     }
 
     public synchronized void agregar(CuentaCompartida cuenta) {
+        String clave = cuenta.claveParaAlta();
+        if (cuentas.values().stream().anyMatch(c -> CuentaCompartida.claveNombre(c.nombre()).equals(clave))) {
+            throw new IllegalArgumentException("Ya existe una cuenta con ese nombre.");
+        }
         if (cuentas.putIfAbsent(cuenta.id(), cuenta) != null) {
             throw new IllegalArgumentException("La cuenta ya existe.");
         }

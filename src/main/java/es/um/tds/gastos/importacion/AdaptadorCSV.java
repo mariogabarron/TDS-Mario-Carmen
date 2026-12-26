@@ -1,5 +1,6 @@
 package es.um.tds.gastos.importacion;
 
+import es.um.tds.gastos.modelo.CuentaCompartida;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -90,7 +91,7 @@ public final class AdaptadorCSV implements LectorMovimientos {
                 throw new IllegalArgumentException(error + "el importe debe ser positivo.");
             }
             String nota = columnas.containsKey("note") ? datos.get(columnas.get("note")) : "";
-            String huella = huella(fecha.toString(), cuenta.toUpperCase(Locale.ROOT),
+            String huella = huella(fecha.toString(), CuentaCompartida.claveNombre(cuenta),
                     datos.get(columnas.get("category")), categoria.toUpperCase(Locale.ROOT),
                     pagador, importe.toPlainString(), nota);
             return new Movimiento(fila.numero(), fecha.toLocalDate(), cuenta, categoria, pagador, importe, huella);

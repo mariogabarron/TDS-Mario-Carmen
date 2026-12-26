@@ -18,6 +18,11 @@ import es.um.tds.gastos.modelo.Gasto;
 // JDBC, diap. 18 y 21. El controlador conoce RepositorioGastos.
 public final class GastosSQLite implements RepositorioGastos {
 
+    private static final String CONSULTA = """
+        SELECT g.id, g.importe, g.fecha, c.id AS categoria_id, c.nombre
+        FROM gastos g JOIN categorias c ON g.categoria_id = c.id
+        """;
+
     private final BaseDatos baseDatos;
 
     public GastosSQLite(BaseDatos baseDatos) {
@@ -30,28 +35,14 @@ public final class GastosSQLite implements RepositorioGastos {
     public List<Gasto> listar() {
         // Al evaluar una alerta tenemos que ver el gasto recién insertado,
         // aunque GestionGastos aún no haya terminado la transacción.
-        String consulta = """
-            SELECT g.id, g.importe, g.fecha, c.id AS categoria_id, c.nombre
-            FROM gastos g JOIN categorias c ON g.categoria_id = c.id
-            ORDER BY g.rowid
-            """;
+        String consulta = CONSULTA + "ORDER BY g.rowid";
 
         List<Gasto> gastos = new ArrayList<>();
         Connection conexion = baseDatos.abrirConexion();
         try (Statement sentencia = conexion.createStatement();
              ResultSet filas = sentencia.executeQuery(consulta)) {
             while (filas.next()) {
-                Categoria categoria = new Categoria(
-                    UUID.fromString(filas.getString("categoria_id")),
-                    filas.getString("nombre")
-                );
-                Gasto gasto = new Gasto(
-                    UUID.fromString(filas.getString("id")),
-                    new BigDecimal(filas.getString("importe")),
-                    LocalDate.parse(filas.getString("fecha")),
-                    categoria
-                );
-                gastos.add(gasto);
+                gastos.add(leerGasto(filas));
             }
             return List.copyOf(gastos);
         } catch (SQLException e) {
@@ -65,9 +56,31 @@ public final class GastosSQLite implements RepositorioGastos {
     // La interfaz ya pide un Optional, que queda vacío si no hay coincidencia.
     @Override
     public Optional<Gasto> buscarPorId(UUID id) {
-        return listar().stream()
-            .filter(gasto -> gasto.getId().equals(id))
-            .findFirst();
+        if (id == null) return Optional.empty();
+        Connection conexion = baseDatos.abrirConexion();
+        try (PreparedStatement sentencia = conexion.prepareStatement(CONSULTA + "WHERE g.id = ?")) {
+            sentencia.setString(1, id.toString());
+            try (ResultSet filas = sentencia.executeQuery()) {
+                return filas.next() ? Optional.of(leerGasto(filas)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new ErrorPersistenciaException("Error al consultar el gasto.", e);
+        } finally {
+            baseDatos.cerrarConexion(conexion);
+        }
+    }
+
+    private static Gasto leerGasto(ResultSet fila) throws SQLException {
+        Categoria categoria = new Categoria(
+            UUID.fromString(fila.getString("categoria_id")),
+            fila.getString("nombre")
+        );
+        return new Gasto(
+            UUID.fromString(fila.getString("id")),
+            new BigDecimal(fila.getString("importe")),
+            LocalDate.parse(fila.getString("fecha")),
+            categoria
+        );
     }
 
     // JDBC, diap. 8. El primer ? es el importe y el último es el id.
